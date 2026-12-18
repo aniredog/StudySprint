@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Minus, Plus } from 'lucide-react';
 
 interface GlassNumberInputProps {
@@ -13,8 +13,8 @@ interface GlassNumberInputProps {
 }
 
 /**
- * Custom frosted-glass numeric stepper eliminating ugly native browser
- * up/down spinner controls while preserving direct typing and keyboard accessibility.
+ * Custom frosted-glass numeric stepper with smooth press-and-hold auto-repeat
+ * and zero native browser spinner flicker.
  */
 export const GlassNumberInput: React.FC<GlassNumberInputProps> = ({
   id,
@@ -26,7 +26,43 @@ export const GlassNumberInput: React.FC<GlassNumberInputProps> = ({
   ariaLabel,
   className = '',
 }) => {
+  const valueRef = useRef(value);
+  useEffect(() => {
+    valueRef.current = value;
+  }, [value]);
+
+  const holdTimeoutRef = useRef<number | null>(null);
+  const holdIntervalRef = useRef<number | null>(null);
+
   const clamp = (n: number) => Math.min(max, Math.max(min, Math.round(n)));
+
+  const stopHold = () => {
+    if (holdTimeoutRef.current !== null) {
+      window.clearTimeout(holdTimeoutRef.current);
+      holdTimeoutRef.current = null;
+    }
+    if (holdIntervalRef.current !== null) {
+      window.clearInterval(holdIntervalRef.current);
+      holdIntervalRef.current = null;
+    }
+  };
+
+  useEffect(() => stopHold, []);
+
+  const startHold = (delta: number) => {
+    stopHold();
+    const applyStep = () => {
+      const next = clamp(valueRef.current + delta);
+      if (next !== valueRef.current) {
+        valueRef.current = next;
+        onChange(next);
+      }
+    };
+    applyStep();
+    holdTimeoutRef.current = window.setTimeout(() => {
+      holdIntervalRef.current = window.setInterval(applyStep, 55);
+    }, 260);
+  };
 
   return (
     <div
@@ -34,10 +70,22 @@ export const GlassNumberInput: React.FC<GlassNumberInputProps> = ({
     >
       <button
         type="button"
-        onClick={() => onChange(clamp(value - step))}
+        onPointerDown={(e) => {
+          e.preventDefault();
+          startHold(-step);
+        }}
+        onPointerUp={stopHold}
+        onPointerLeave={stopHold}
+        onPointerCancel={stopHold}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onChange(clamp(value - step));
+          }
+        }}
         disabled={value <= min}
         aria-label={`Decrease ${ariaLabel ?? 'value'}`}
-        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[#A6AEC0] transition-colors hover:bg-white/10 hover:text-[#F4F5FC] disabled:cursor-not-allowed disabled:opacity-35"
+        className="flex h-6 w-6 shrink-0 select-none items-center justify-center rounded-lg text-[#A6AEC0] transition-colors hover:bg-white/10 hover:text-[#F4F5FC] disabled:cursor-not-allowed disabled:opacity-35"
       >
         <Minus className="h-3 w-3" />
       </button>
@@ -61,10 +109,22 @@ export const GlassNumberInput: React.FC<GlassNumberInputProps> = ({
 
       <button
         type="button"
-        onClick={() => onChange(clamp(value + step))}
+        onPointerDown={(e) => {
+          e.preventDefault();
+          startHold(step);
+        }}
+        onPointerUp={stopHold}
+        onPointerLeave={stopHold}
+        onPointerCancel={stopHold}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onChange(clamp(value + step));
+          }
+        }}
         disabled={value >= max}
         aria-label={`Increase ${ariaLabel ?? 'value'}`}
-        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[#A6AEC0] transition-colors hover:bg-white/10 hover:text-[#F4F5FC] disabled:cursor-not-allowed disabled:opacity-35"
+        className="flex h-6 w-6 shrink-0 select-none items-center justify-center rounded-lg text-[#A6AEC0] transition-colors hover:bg-white/10 hover:text-[#F4F5FC] disabled:cursor-not-allowed disabled:opacity-35"
       >
         <Plus className="h-3 w-3" />
       </button>

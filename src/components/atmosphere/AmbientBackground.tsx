@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion, useTransform } from 'framer-motion';
 import { LightField } from './LightField';
 import { StarField } from './StarField';
 import { SpatialRibbons } from './SpatialRibbons';
@@ -37,6 +38,8 @@ export const AmbientBackground: React.FC<AmbientBackgroundProps> = ({
   const isLight = theme === 'light';
 
   const { smoothX, smoothY } = useSpatialParallax(!reducedMotion, parallaxFactor);
+  const bgX = useTransform(smoothX, [-1, 1], [-18, 18]);
+  const bgY = useTransform(smoothY, [-1, 1], [-14, 14]);
 
   const baseBgGradient = isLight
     ? 'radial-gradient(125% 95% at 50% 6%, #F6F7FD 0%, #EBEEFA 48%, #DFE5F5 100%)'
@@ -57,6 +60,18 @@ export const AmbientBackground: React.FC<AmbientBackgroundProps> = ({
 
       {!isMinimalDark && !isLight && (
         <>
+          {/* Layer 0.5: Deep space white/violet nebula cloud backdrop with 3D parallax */}
+          <motion.div
+            className="absolute -inset-6 bg-cover bg-center bg-no-repeat"
+            style={{
+              backgroundImage: "url('/brand/nebula-bg.jpg')",
+              opacity: Math.min(0.88, Math.max(0.35, bgIntensity * 0.85)),
+              x: reducedMotion ? 0 : bgX,
+              y: reducedMotion ? 0 : bgY,
+              scale: 1.06,
+            }}
+          />
+
           {/* Layer 1: Distant stars (slowest parallax) */}
           <StarField
             smoothX={smoothX}

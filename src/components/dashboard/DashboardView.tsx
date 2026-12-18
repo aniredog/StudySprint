@@ -235,7 +235,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     updateLayoutState({ ...layout, widgets: copy }, false);
   };
 
-  const reorderWidgetByDrop = (targetId: WidgetId) => {
+  const reorderWidgetByDrop = (targetId: WidgetId, clearDrag = true) => {
     if (!draggedWidgetId || draggedWidgetId === targetId) return;
     const fromIdx = layout.widgets.findIndex((w) => w.id === draggedWidgetId);
     const toIdx = layout.widgets.findIndex((w) => w.id === targetId);
@@ -244,7 +244,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     const [item] = copy.splice(fromIdx, 1);
     copy.splice(toIdx, 0, item);
     updateLayoutState({ ...layout, widgets: copy }, false);
-    setDraggedWidgetId(null);
+    if (clearDrag) setDraggedWidgetId(null);
   };
 
   const toggleWidgetVisibility = (id: WidgetId) => {
@@ -460,7 +460,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   return (
     <motion.div
-      className="relative z-20 min-h-screen w-full px-4 py-6 sm:px-6 lg:px-8"
+      className="relative z-20 min-h-screen w-full px-4 py-6 pb-28 sm:px-6 lg:px-8 lg:pb-8"
       initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
@@ -681,16 +681,33 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       <div
                         key={widget.id}
                         draggable={isEditingLayout}
-                        onDragStart={() => setDraggedWidgetId(widget.id)}
+                        onDragStart={(e) => {
+                          e.dataTransfer.effectAllowed = 'move';
+                          e.dataTransfer.setData('text/plain', widget.id);
+                          setDraggedWidgetId(widget.id);
+                        }}
+                        onDragEnter={() => {
+                          if (isEditingLayout && draggedWidgetId && draggedWidgetId !== widget.id) {
+                            reorderWidgetByDrop(widget.id, false);
+                          }
+                        }}
                         onDragOver={(e) => {
                           if (isEditingLayout) e.preventDefault();
                         }}
-                        onDrop={() => reorderWidgetByDrop(widget.id)}
+                        onDragEnd={() => setDraggedWidgetId(null)}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          reorderWidgetByDrop(widget.id);
+                        }}
                         className={`${
                           widget.span === 2 ? 'lg:col-span-2' : 'lg:col-span-1'
                         } ${
                           isEditingLayout
-                            ? 'rounded-2xl ring-1 ring-dashed ring-[#77A8FF]/45 p-1 transition-all'
+                            ? `cursor-grab rounded-2xl p-1 transition-all active:cursor-grabbing ${
+                                draggedWidgetId === widget.id
+                                  ? 'opacity-70 ring-2 ring-[#8878F5]'
+                                  : 'ring-1 ring-dashed ring-[#77A8FF]/45'
+                              }`
                             : ''
                         }`}
                       >

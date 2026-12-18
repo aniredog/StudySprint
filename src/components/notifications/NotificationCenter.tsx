@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Bell, ChevronDown, ChevronUp, Clock, Trash2, X } from 'lucide-react';
+import { Bell, ChevronDown, ChevronUp, Clock, GripHorizontal, Trash2, X } from 'lucide-react';
 import type { NotificationPreferences, NotificationPosition, StudyAlert } from '../../types/study';
 
 export interface ToastEntry {
@@ -89,24 +89,35 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
         ))}
       </AnimatePresence>
 
-      {/* Expandable Notification Tray Pill */}
+      {/* Moveable Expandable Notification Tray Pill */}
       {(visibleAlerts.length > 0 || history.length > 0) && (
-        <div className="pointer-events-auto flex flex-col items-end gap-2">
-          <button
-            type="button"
-            onClick={() => setExpanded((e) => !e)}
-            className="glass-floating inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium text-[#F4F5FC] hover:border-[#8878F5]/50"
-          >
-            <Bell className="h-3.5 w-3.5 text-[#8878F5]" />
-            <span>
-              Reminders ({visibleAlerts.length})
+        <motion.div
+          drag
+          dragMomentum={false}
+          className="pointer-events-auto flex flex-col items-end gap-2"
+        >
+          <div className="glass-floating inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium text-[#F4F5FC] hover:border-[#8878F5]/50">
+            <span
+              className="cursor-grab touch-none rounded-full p-0.5 text-[#A6AEC0] hover:text-[#F4F5FC] active:cursor-grabbing"
+              title="Drag to move Reminders"
+              aria-label="Drag to move Reminders"
+            >
+              <GripHorizontal className="h-3.5 w-3.5" />
             </span>
-            {expanded ? (
-              <ChevronUp className="h-3.5 w-3.5 text-[#A6AEC0]" />
-            ) : (
-              <ChevronDown className="h-3.5 w-3.5 text-[#A6AEC0]" />
-            )}
-          </button>
+            <button
+              type="button"
+              onClick={() => setExpanded((e) => !e)}
+              className="inline-flex items-center gap-1.5 pr-1"
+            >
+              <Bell className="h-3.5 w-3.5 text-[#8878F5]" />
+              <span>Reminders ({visibleAlerts.length})</span>
+              {expanded ? (
+                <ChevronUp className="h-3.5 w-3.5 text-[#A6AEC0]" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5 text-[#A6AEC0]" />
+              )}
+            </button>
+          </div>
 
           <AnimatePresence>
             {expanded && (
@@ -173,7 +184,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
               </motion.div>
             )}
           </AnimatePresence>
-        </div>
+        </motion.div>
       )}
     </div>
   );

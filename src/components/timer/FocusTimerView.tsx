@@ -93,12 +93,89 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
   const [immersive, setImmersive] = useState(false);
   const completedRef = useRef(false);
 
+  const dialSvgRef = useRef<SVGSVGElement | null>(null);
+  const dialDraggingRef = useRef(false);
+  const dialLastAngleRef = useRef<number>(0);
+  const dialAccumDegRef = useRef<number>(0);
+
   const totalSecondsForMode =
     state.mode === 'focus'
       ? state.focusMinutes * 60
       : state.mode === 'short-break'
         ? state.shortBreakMinutes * 60
         : state.longBreakMinutes * 60;
+
+  const activeMinutes =
+    state.mode === 'focus'
+      ? state.focusMinutes
+      : state.mode === 'short-break'
+        ? state.shortBreakMinutes
+        : state.longBreakMinutes;
+  const minMins = state.mode === 'short-break' ? 1 : 5;
+  const maxMins = state.mode === 'focus' ? 120 : state.mode === 'short-break' ? 30 : 60;
+
+  const getDialAngle = (clientX: number, clientY: number) => {
+    const svg = dialSvgRef.current;
+    if (!svg) return 0;
+    const rect = svg.getBoundingClientRect();
+    let deg =
+      (Math.atan2(clientY - (rect.top + rect.height / 2), clientX - (rect.left + rect.width / 2)) *
+        180) /
+        Math.PI +
+      90;
+    if (deg < 0) deg += 360;
+    return deg;
+  };
+
+  const handleDialPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (state.isRunning) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dialDraggingRef.current = true;
+    dialLastAngleRef.current = getDialAngle(e.clientX, e.clientY);
+    dialAccumDegRef.current = 0;
+  };
+
+  const handleDialPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (!dialDraggingRef.current || state.isRunning) return;
+    const deg = getDialAngle(e.clientX, e.clientY);
+    let delta = deg - dialLastAngleRef.current;
+    if (delta > 180) delta -= 360;
+    if (delta < -180) delta += 360;
+    dialLastAngleRef.current = deg;
+    dialAccumDegRef.current += delta;
+
+    const degPerMin = 12; // 30 minutes per full 360° rotation
+    const step = Math.trunc(dialAccumDegRef.current / degPerMin);
+    if (step !== 0) {
+      dialAccumDegRef.current -= step * degPerMin;
+      setState((prev) => {
+        const cur =
+          prev.mode === 'focus'
+            ? prev.focusMinutes
+            : prev.mode === 'short-break'
+              ? prev.shortBreakMinutes
+              : prev.longBreakMinutes;
+        const nextMins = Math.min(maxMins, Math.max(minMins, cur + step));
+        return {
+          ...prev,
+          focusMinutes: prev.mode === 'focus' ? nextMins : prev.focusMinutes,
+          shortBreakMinutes: prev.mode === 'short-break' ? nextMins : prev.shortBreakMinutes,
+          longBreakMinutes: prev.mode === 'long-break' ? nextMins : prev.longBreakMinutes,
+          remainingSeconds: nextMins * 60,
+        };
+      });
+    }
+  };
+
+  const handleDialPointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
+    dialDraggingRef.current = false;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+  };
+
+  const knobFraction = (activeMinutes % 60) / 60;
+  const knobAngleRad = (-90 + knobFraction * 360) * (Math.PI / 180);
 
   useEffect(() => {
     persistTimerState(state);
@@ -268,7 +345,7 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
 
       {/* Precision Celestial Chronometer */}
       <div className="relative my-6 flex items-center justify-center">
-        {state.ambientEffects && !reducedMotion && (
+        {!reducedMotion && (
           <div
             aria-hidden="true"
             className={`pointer-events-none absolute -inset-5 rounded-full blur-2xl transition-opacity duration-700 ${
@@ -284,10 +361,18 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
         )}
 
         <svg
+          ref={dialSvgRef}
           width={box}
           height={box}
           viewBox={`0 0 ${box} ${box}`}
-          className="overflow-visible"
+          onPointerDown={handleDialPointerDown}
+          onPointerMove={handleDialPointerMove}
+          onPointerUp={handleDialPointerUp}
+          onPointerCancel={handleDialPointerUp}
+          className={`overflow-visible touch-none select-none ${
+            state.isRunning ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'
+          }`}
+          aria-label="Focus timer rotary dial"
         >
           <defs>
             <linearGradient id="timer-grad" x1="0" y1="0" x2="1" y2="1">
@@ -381,13 +466,25 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
             style={{ transition: 'stroke-dashoffset 0.35s linear' }}
           />
 
-          {/* Luminous comet-head indicator on active arc */}
-          {clampedProgress > 0.01 && (
+          {/* Luminous comet-head indicator / rotary drag knob */}
+          {state.isRunning ? (
+            clampedProgress > 0.01 && (
+              <circle
+                cx={tipX}
+                cy={tipY}
+                r={4.5}
+                fill="#F4F5FC"
+                filter="url(#timer-arc-glow)"
+              />
+            )
+          ) : (
             <circle
-              cx={tipX}
-              cy={tipY}
-              r={4.5}
+              cx={cx + radius * Math.cos(knobAngleRad)}
+              cy={cx + radius * Math.sin(knobAngleRad)}
+              r={8}
               fill="#F4F5FC"
+              stroke="#8878F5"
+              strokeWidth="3"
               filter="url(#timer-arc-glow)"
             />
           )}
@@ -646,18 +743,6 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
             ))}
           </div>
         </div>
-
-        <label className="flex cursor-pointer items-center justify-between rounded-xl border border-white/10 bg-[#080A12]/40 px-3.5 py-2.5 text-xs">
-          <span className="text-[#F4F5FC]">Ambient glow while running</span>
-          <input
-            type="checkbox"
-            checked={state.ambientEffects}
-            onChange={(e) =>
-              setState((prev) => ({ ...prev, ambientEffects: e.target.checked }))
-            }
-            className="h-4 w-4 accent-[#8878F5]"
-          />
-        </label>
       </GlassSurface>
     </div>
   );

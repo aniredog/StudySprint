@@ -1,6 +1,7 @@
 import React from 'react';
 import { Accessibility, Bell, Layout, Palette, Sparkles } from 'lucide-react';
 import { GlassSurface } from '../glass/GlassSurface';
+import { GlassSwitch } from '../glass/GlassSwitch';
 import { AvatarPicker } from '../onboarding/AvatarPicker';
 import type {
   DashboardPreset,
@@ -198,22 +199,21 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               />
             </div>
 
-            <label className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#080A12]/40 px-3.5 py-2.5 text-xs">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#080A12]/40 px-3.5 py-2.5 text-xs">
               <span className="text-[#F4F5FC]">3D Pointer Parallax</span>
-              <input
-                type="checkbox"
+              <GlassSwitch
                 checked={preferences.effects.parallaxIntensity > 0}
-                onChange={(e) =>
+                ariaLabel="3D Pointer Parallax"
+                onChange={(checked) =>
                   onUpdatePreferences({
                     effects: {
                       ...preferences.effects,
-                      parallaxIntensity: e.target.checked ? 1 : 0,
+                      parallaxIntensity: checked ? 1 : 0,
                     },
                   })
                 }
-                className="h-4 w-4 accent-[#8878F5]"
               />
-            </label>
+            </div>
           </div>
         </GlassSurface>
       </div>
@@ -302,39 +302,37 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
 
           <div className="mt-4 space-y-3">
-            <label className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#080A12]/40 px-3.5 py-2.5 text-xs">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#080A12]/40 px-3.5 py-2.5 text-xs">
               <span className="text-[#F4F5FC]">High Contrast Borders &amp; Text</span>
-              <input
-                type="checkbox"
+              <GlassSwitch
                 checked={preferences.accessibility.highContrast}
-                onChange={(e) =>
+                ariaLabel="High Contrast Borders & Text"
+                onChange={(checked) =>
                   onUpdatePreferences({
                     accessibility: {
                       ...preferences.accessibility,
-                      highContrast: e.target.checked,
+                      highContrast: checked,
                     },
                   })
                 }
-                className="h-4 w-4 accent-[#8878F5]"
               />
-            </label>
+            </div>
 
-            <label className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#080A12]/40 px-3.5 py-2.5 text-xs">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#080A12]/40 px-3.5 py-2.5 text-xs">
               <span className="text-[#F4F5FC]">Minimal Motion Mode</span>
-              <input
-                type="checkbox"
+              <GlassSwitch
                 checked={preferences.effects.animationIntensity === 'minimal'}
-                onChange={(e) =>
+                ariaLabel="Minimal Motion Mode"
+                onChange={(checked) =>
                   onUpdatePreferences({
                     effects: {
                       ...preferences.effects,
-                      animationIntensity: e.target.checked ? 'minimal' : 'full',
+                      animationIntensity: checked ? 'minimal' : 'full',
                     },
                   })
                 }
-                className="h-4 w-4 accent-[#8878F5]"
               />
-            </label>
+            </div>
 
             <div>
               <p className="text-xs font-medium text-[#F4F5FC]">Text Size</p>

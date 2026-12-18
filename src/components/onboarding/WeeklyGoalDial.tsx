@@ -1,4 +1,4 @@
-import React, { useCallback, useRef } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { Minus, Plus, RotateCcw } from 'lucide-react';
 
 interface WeeklyGoalDialProps {
@@ -25,6 +25,11 @@ export const WeeklyGoalDial: React.FC<WeeklyGoalDialProps> = ({
   const svgRef = useRef<SVGSVGElement | null>(null);
   const draggingRef = useRef(false);
   const lastAngleRef = useRef<number>(0);
+  const accumDegRef = useRef<number>(0);
+  const valueRef = useRef<number>(value);
+  useEffect(() => {
+    valueRef.current = value;
+  }, [value]);
 
   const safeValue = Math.min(MAX_HOURS, Math.max(0, Math.round(value || 0)));
   const completedRevolutions = Math.floor(Math.max(0, safeValue - 1) / HOURS_PER_REV);
@@ -58,10 +63,13 @@ export const WeeklyGoalDial: React.FC<WeeklyGoalDialProps> = ({
     draggingRef.current = true;
     const deg = getAngleFromPointer(e.clientX, e.clientY);
     lastAngleRef.current = deg;
+    accumDegRef.current = 0;
 
-    // Immediate snap within current revolution on tap
-    const hourInRev = Math.max(1, Math.round((deg / 360) * HOURS_PER_REV) || 12);
+    // Snap within current revolution cleanly on click
+    const rawHour = Math.round((deg / 360) * HOURS_PER_REV);
+    const hourInRev = rawHour === 0 ? 12 : rawHour;
     const next = clampHours(completedRevolutions * HOURS_PER_REV + hourInRev);
+    valueRef.current = next;
     onChange(next);
   };
 
@@ -75,15 +83,21 @@ export const WeeklyGoalDial: React.FC<WeeklyGoalDialProps> = ({
       if (delta > 180) delta -= 360;
       if (delta < -180) delta += 360;
 
-      if (Math.abs(delta) >= 18) {
-        const step = Math.round(delta / (360 / HOURS_PER_REV));
-        if (step !== 0) {
-          onChange(clampHours((safeValue || 1) + step));
-          lastAngleRef.current = deg;
+      lastAngleRef.current = deg;
+      accumDegRef.current += delta;
+
+      const degPerHour = 360 / HOURS_PER_REV; // 30 degrees per hour (1:1 with cursor)
+      const steps = Math.trunc(accumDegRef.current / degPerHour);
+      if (steps !== 0) {
+        accumDegRef.current -= steps * degPerHour;
+        const next = clampHours((valueRef.current || 1) + steps);
+        if (next !== valueRef.current) {
+          valueRef.current = next;
+          onChange(next);
         }
       }
     },
-    [onChange, safeValue]
+    [onChange]
   );
 
   const handlePointerUp = (e: React.PointerEvent<SVGSVGElement>) => {

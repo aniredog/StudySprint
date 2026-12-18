@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { RotateCcw, X } from 'lucide-react';
 import { GlassSurface } from '../glass/GlassSurface';
 import { GlassButton } from '../glass/GlassButton';
+import { GlassSwitch } from '../glass/GlassSwitch';
 import { GlassInput } from '../glass/GlassInput';
 import { SubjectSelector } from '../onboarding/SubjectSelector';
 import { WeeklyGoalSetup } from '../onboarding/WeeklyGoalSetup';
@@ -164,7 +165,7 @@ const PreferencesModalContent: React.FC<PreferencesModalProps> = ({
             error={goalError}
           />
 
-          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#080A12]/45 px-4 py-3">
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#080A12]/45 px-4 py-3">
             <div>
               <p className="text-sm font-medium text-[#F4F5FC]">
                 Skip intro animation on return
@@ -173,13 +174,12 @@ const PreferencesModalContent: React.FC<PreferencesModalProps> = ({
                 Go straight to the entry screen on future visits.
               </p>
             </div>
-            <input
-              type="checkbox"
+            <GlassSwitch
               checked={skipIntroOnReturn}
-              onChange={(e) => setSkipIntroOnReturn(e.target.checked)}
-              className="h-4 w-4 accent-[#8878F5]"
+              ariaLabel="Skip intro animation on return"
+              onChange={setSkipIntroOnReturn}
             />
-          </label>
+          </div>
 
           <div className="flex flex-col-reverse gap-3 border-t border-white/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
             <button

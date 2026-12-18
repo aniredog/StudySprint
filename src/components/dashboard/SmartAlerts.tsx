@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bell, CheckCircle2, Info } from 'lucide-react';
+import { BellRing, CheckCircle2, Sparkles, Target } from 'lucide-react';
 import { GlassSurface } from '../glass/GlassSurface';
 import type { StudyAlert } from '../../types/study';
 
@@ -15,18 +15,21 @@ export const SmartAlerts: React.FC<SmartAlertsProps> = ({ alerts }) => {
       {alerts.map((alert) => {
         const isWarning = alert.severity === 'warning';
         const isSuccess = alert.severity === 'success';
+        const isGoal = alert.type === 'weekly-goal';
 
         const iconWrap = isWarning
-          ? 'border-amber-400/35 bg-amber-400/12 text-amber-300'
+          ? 'border-amber-400/40 bg-gradient-to-br from-amber-400/25 to-orange-500/10 text-amber-200 shadow-[0_0_16px_rgba(251,191,36,0.2)]'
           : isSuccess
-            ? 'border-emerald-400/35 bg-emerald-400/12 text-emerald-300'
-            : 'border-[#77A8FF]/35 bg-[#77A8FF]/12 text-[#9FC4FF]';
+            ? 'border-emerald-400/40 bg-gradient-to-br from-emerald-400/25 to-teal-500/10 text-emerald-200 shadow-[0_0_16px_rgba(52,211,153,0.2)]'
+            : 'border-[#8878F5]/45 bg-gradient-to-br from-[#8878F5]/25 to-[#77A8FF]/15 text-[#C5D8FF] shadow-[0_0_16px_rgba(136,120,245,0.25)]';
 
         const Icon = isWarning
-          ? Bell
+          ? BellRing
           : isSuccess
             ? CheckCircle2
-            : Info;
+            : isGoal
+              ? Target
+              : Sparkles;
 
         return (
           <GlassSurface
@@ -35,9 +38,9 @@ export const SmartAlerts: React.FC<SmartAlertsProps> = ({ alerts }) => {
             className="flex items-start gap-3.5 p-4"
           >
             <div
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${iconWrap}`}
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border ${iconWrap}`}
             >
-              <Icon className="h-4 w-4" />
+              <Icon className="h-4.5 w-4.5" />
             </div>
             <div className="min-w-0">
               <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#A6AEC0]">
