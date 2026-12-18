@@ -1,12 +1,14 @@
-import React, { Suspense, lazy, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { AmbientBackground } from './components/atmosphere/AmbientBackground';
 import { IntroSequence } from './components/animation/IntroSequence';
 import { WelcomeScreen } from './components/welcome/WelcomeScreen';
 import { useIntroSequence } from './hooks/useIntroSequence';
 import { usePreferences } from './hooks/usePreferences';
-import { useStudySessions } from './hooks/useStudySessions';
+import { SessionInput, useStudySessions } from './hooks/useStudySessions';
 import { useReducedMotion } from './hooks/useReducedMotion';
+import { createSampleSessions, DEMO_PREFERENCES } from './utils/studyStats';
+import type { StudentPreferences, StudySession } from './types/study';
 
 const OnboardingFlow = lazy(() =>
   import('./components/onboarding/OnboardingFlow').then((m) => ({
@@ -33,13 +35,10 @@ export const App: React.FC = () => {
 
   const {
     sessions,
-    hasSampleSessions,
     storageWarning: sessionsWarning,
     addSession,
     updateSession,
     deleteSession,
-    loadSampleData,
-    clearSampleData,
     clearAllSessions,
   } = useStudySessions();
 
@@ -52,15 +51,23 @@ export const App: React.FC = () => {
   const [onboardingNotice, setOnboardingNotice] = useState<string | null>(null);
   const [transitionSweep, setTransitionSweep] = useState(0);
 
+  // Completely isolated in-memory Demo Mode state (never touches real localStorage)
+  const [isDemoMode, setIsDemoMode] = useState(false);
+  const [demoPreferences, setDemoPreferences] =
+    useState<StudentPreferences>(DEMO_PREFERENCES);
+  const [demoSessions, setDemoSessions] = useState<StudySession[]>([]);
+
   const triggerSweep = () => setTransitionSweep((count) => count + 1);
 
   const handleSelectNewStudent = () => {
+    setIsDemoMode(false);
     triggerSweep();
     setOnboardingNotice(null);
     setView('onboarding');
   };
 
   const handleSelectReturningStudent = () => {
+    setIsDemoMode(false);
     triggerSweep();
     if (preferences.onboardingCompleted) {
       setOnboardingNotice(null);
@@ -74,29 +81,129 @@ export const App: React.FC = () => {
     setView('onboarding');
   };
 
-  const handleExploreSample = () => {
+  const handleExploreDemo = () => {
     triggerSweep();
-    if (!preferences.onboardingCompleted) {
-      savePreferences({
-        displayName: '',
-        subjects: ['Mathematics', 'Computer Science', 'Physics'],
-        weeklyHoursGoal: 15,
-      });
-      loadSampleData(['Mathematics', 'Computer Science', 'Physics']);
-    } else if (sessions.length === 0) {
-      loadSampleData(preferences.subjects);
-    }
+    setDemoPreferences(DEMO_PREFERENCES);
+    setDemoSessions(createSampleSessions(DEMO_PREFERENCES.subjects));
+    setIsDemoMode(true);
     setOnboardingNotice(null);
     setView('dashboard');
   };
 
+  const handleExitDemo = () => {
+    triggerSweep();
+    setIsDemoMode(false);
+    setDemoSessions([]);
+    setView(preferences.onboardingCompleted ? 'dashboard' : 'welcome');
+  };
+
+  const handleAddSession = useCallback(
+    (input: SessionInput) => {
+      if (isDemoMode) {
+        const now = new Date().toISOString();
+        const created: StudySession = {
+          id: `demo-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          date: input.date,
+          subject: input.subject.trim(),
+          durationMinutes: Math.round(input.durationMinutes),
+          confidence: input.confidence,
+          notes: input.notes?.trim() || undefined,
+          isSample: true,
+          createdAt: now,
+          updatedAt: now,
+        };
+        setDemoSessions((prev) => [created, ...prev]);
+        return;
+      }
+
+      // Automatically register custom subjects into tracked preferences if new
+      if (!preferences.subjects.includes(input.subject.trim())) {
+        savePreferences({
+          displayName: preferences.displayName,
+          subjects: [...preferences.subjects, input.subject.trim()],
+          weeklyHoursGoal: preferences.weeklyHoursGoal,
+        });
+      }
+      addSession(input);
+    },
+    [isDemoMode, preferences, savePreferences, addSession]
+  );
+
+  const handleUpdateSession = useCallback(
+    (id: string, input: SessionInput) => {
+      if (isDemoMode) {
+        const now = new Date().toISOString();
+        setDemoSessions((prev) =>
+          prev.map((s) =>
+            s.id === id
+              ? {
+                  ...s,
+                  date: input.date,
+                  subject: input.subject.trim(),
+                  durationMinutes: Math.round(input.durationMinutes),
+                  confidence: input.confidence,
+                  notes: input.notes?.trim() || undefined,
+                  updatedAt: now,
+                }
+              : s
+          )
+        );
+        return;
+      }
+
+      if (!preferences.subjects.includes(input.subject.trim())) {
+        savePreferences({
+          displayName: preferences.displayName,
+          subjects: [...preferences.subjects, input.subject.trim()],
+          weeklyHoursGoal: preferences.weeklyHoursGoal,
+        });
+      }
+      updateSession(id, input);
+    },
+    [isDemoMode, preferences, savePreferences, updateSession]
+  );
+
+  const handleDeleteSession = useCallback(
+    (id: string) => {
+      if (isDemoMode) {
+        setDemoSessions((prev) => prev.filter((s) => s.id !== id));
+        return;
+      }
+      deleteSession(id);
+    },
+    [isDemoMode, deleteSession]
+  );
+
+  const handleSavePreferences = useCallback(
+    (next: {
+      displayName: string;
+      subjects: string[];
+      weeklyHoursGoal: number | null;
+      skipIntroOnReturn?: boolean;
+    }) => {
+      if (isDemoMode) {
+        setDemoPreferences((prev) => ({
+          ...prev,
+          displayName: next.displayName.trim(),
+          subjects: next.subjects,
+          weeklyHoursGoal: next.weeklyHoursGoal,
+        }));
+        return;
+      }
+      savePreferences(next);
+    },
+    [isDemoMode, savePreferences]
+  );
+
   const handleBackToWelcome = () => {
     triggerSweep();
+    setIsDemoMode(false);
     setOnboardingNotice(null);
     setView('welcome');
   };
 
   const handleResetAll = () => {
+    setIsDemoMode(false);
     resetPreferences();
     clearAllSessions();
     triggerSweep();
@@ -105,6 +212,7 @@ export const App: React.FC = () => {
   };
 
   const handleReplayIntro = () => {
+    setIsDemoMode(false);
     setOnboardingNotice(null);
     setView('welcome');
     replayIntro();
@@ -124,8 +232,11 @@ export const App: React.FC = () => {
         ? transitionSweep
         : undefined;
 
+  const activePreferences = isDemoMode ? demoPreferences : preferences;
+  const activeSessions = isDemoMode ? demoSessions : sessions;
+
   return (
-    <div className="relative min-h-screen w-full overflow-x-hidden bg-[#080A12] text-[#F4F5FC]">
+    <div className="relative min-h-screen w-full overflow-x-hidden bg-[#04050B] text-[#F4F5FC]">
       <AmbientBackground
         intensity={backgroundIntensity}
         sweepKey={sweepKey}
@@ -143,7 +254,7 @@ export const App: React.FC = () => {
               reducedMotion={reducedMotion}
               onSelectNewStudent={handleSelectNewStudent}
               onSelectReturningStudent={handleSelectReturningStudent}
-              onExploreSample={handleExploreSample}
+              onExploreSample={handleExploreDemo}
               onReplayIntro={handleReplayIntro}
             />
           ) : view === 'onboarding' ? (
@@ -168,18 +279,18 @@ export const App: React.FC = () => {
             />
           ) : (
             <DashboardView
-              key="dashboard"
-              preferences={preferences}
-              sessions={sessions}
-              hasSampleSessions={hasSampleSessions}
-              storageWarning={prefsWarning || sessionsWarning}
+              key={isDemoMode ? 'dashboard-demo' : 'dashboard-real'}
+              preferences={activePreferences}
+              sessions={activeSessions}
+              isDemoMode={isDemoMode}
+              storageWarning={isDemoMode ? null : prefsWarning || sessionsWarning}
               reducedMotion={reducedMotion}
-              onAddSession={addSession}
-              onUpdateSession={updateSession}
-              onDeleteSession={deleteSession}
-              onLoadSampleData={() => loadSampleData(preferences.subjects)}
-              onClearSampleData={clearSampleData}
-              onSavePreferences={savePreferences}
+              onAddSession={handleAddSession}
+              onUpdateSession={handleUpdateSession}
+              onDeleteSession={handleDeleteSession}
+              onEnterDemo={handleExploreDemo}
+              onExitDemo={handleExitDemo}
+              onSavePreferences={handleSavePreferences}
               onResetAll={handleResetAll}
               onBackToEntry={handleBackToWelcome}
               onReplayIntro={handleReplayIntro}

@@ -106,7 +106,7 @@ export const SubjectChart: React.FC<SubjectChartProps> = ({
             </GlassButton>
             <GlassButton variant="secondary" size="sm" onClick={onLoadSampleData}>
               <Sparkles className="h-3.5 w-3.5 text-[#77A8FF]" />
-              <span>Load Sample Data</span>
+              <span>Explore Demo Data</span>
             </GlassButton>
           </div>
         </div>

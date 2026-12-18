@@ -1,4 +1,6 @@
 import type {
+  DailyTrendPoint,
+  StudentPreferences,
   StudyAlert,
   StudySession,
   SubjectBreakdownItem,
@@ -28,27 +30,6 @@ export function diffDaysBetween(fromDateStr: string, toDateStr: string): number 
   return Math.round((to.getTime() - from.getTime()) / msPerDay);
 }
 
-/**
- * Returns the Monday 00:00 local date string for the week containing `referenceDate`.
- */
-export function getWeekStartDateString(referenceDate: Date = new Date()): string {
-  const d = new Date(
-    referenceDate.getFullYear(),
-    referenceDate.getMonth(),
-    referenceDate.getDate()
-  );
-  const dayOfWeek = d.getDay(); // 0 = Sun, 1 = Mon, ... 6 = Sat
-  const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-  d.setDate(d.getDate() + diffToMonday);
-  return toLocalDateString(d);
-}
-
-export function getWeekEndDateString(referenceDate: Date = new Date()): string {
-  const start = parseLocalDate(getWeekStartDateString(referenceDate));
-  start.setDate(start.getDate() + 6);
-  return toLocalDateString(start);
-}
-
 export function formatMinutesToHoursAndMinutes(totalMinutes: number): string {
   const safe = Math.max(0, Math.round(totalMinutes));
   const hours = Math.floor(safe / 60);
@@ -61,6 +42,20 @@ export function formatMinutesToHoursAndMinutes(totalMinutes: number): string {
 export function formatMinutesToDecimalHours(totalMinutes: number): string {
   const hours = Math.max(0, totalMinutes) / 60;
   return Number.isInteger(hours) ? `${hours}` : hours.toFixed(1);
+}
+
+/**
+ * Today's total study minutes.
+ */
+export function getTodayMinutes(
+  sessions: StudySession[],
+  referenceDate: Date = new Date()
+): number {
+  const todayStr = toLocalDateString(referenceDate);
+  return sessions.reduce(
+    (sum, s) => (s.date === todayStr ? sum + s.durationMinutes : sum),
+    0
+  );
 }
 
 /**
@@ -81,17 +76,62 @@ export function getLast7DaysMinutes(
 }
 
 /**
+ * Calculates consecutive study days streak up to today (or yesterday if not yet logged today).
+ */
+export function getStudyStreak(
+  sessions: StudySession[],
+  referenceDate: Date = new Date()
+): number {
+  if (sessions.length === 0) return 0;
+
+  const uniqueDates = new Set(sessions.map((s) => s.date));
+  const todayStr = toLocalDateString(referenceDate);
+
+  const cursor = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate()
+  );
+
+  if (!uniqueDates.has(todayStr)) {
+    cursor.setDate(cursor.getDate() - 1);
+    if (!uniqueDates.has(toLocalDateString(cursor))) {
+      return 0;
+    }
+  }
+
+  let streak = 0;
+  while (uniqueDates.has(toLocalDateString(cursor))) {
+    streak += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
+}
+
+/**
  * Weekly Goal progress for "This week" (the rolling last 7 days:
  * today and the 6 preceding days, per IAIB 2026 specification).
  */
 export function getWeeklyGoalProgress(
   sessions: StudySession[],
-  weeklyHoursGoal: number,
+  weeklyHoursGoal: number | null,
   referenceDate: Date = new Date()
 ): WeeklyGoalProgress {
   const completedMinutes = getLast7DaysMinutes(sessions, referenceDate);
 
-  const targetMinutes = Math.max(1, weeklyHoursGoal) * 60;
+  if (weeklyHoursGoal === null || weeklyHoursGoal <= 0) {
+    return {
+      targetHours: null,
+      targetMinutes: 0,
+      completedMinutes,
+      remainingMinutes: 0,
+      percentComplete: 0,
+      isCompleted: false,
+      isConfigured: false,
+    };
+  }
+
+  const targetMinutes = weeklyHoursGoal * 60;
   const remainingMinutes = Math.max(0, targetMinutes - completedMinutes);
   const percentComplete = Math.min(
     100,
@@ -105,6 +145,7 @@ export function getWeeklyGoalProgress(
     remainingMinutes,
     percentComplete,
     isCompleted: completedMinutes >= targetMinutes,
+    isConfigured: true,
   };
 }
 
@@ -151,6 +192,56 @@ export function getSubjectBreakdown(
 }
 
 /**
+ * Daily study & confidence trend over the past `days` days (default 7).
+ */
+export function getDailyTrend(
+  sessions: StudySession[],
+  days = 7,
+  referenceDate: Date = new Date()
+): DailyTrendPoint[] {
+  const points: DailyTrendPoint[] = [];
+
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(
+      referenceDate.getFullYear(),
+      referenceDate.getMonth(),
+      referenceDate.getDate() - i
+    );
+    const dateStr = toLocalDateString(d);
+    const daySessions = sessions.filter((s) => s.date === dateStr);
+    const totalMinutes = daySessions.reduce(
+      (sum, s) => sum + s.durationMinutes,
+      0
+    );
+    const avgConfidence =
+      daySessions.length > 0
+        ? Number(
+            (
+              daySessions.reduce((sum, s) => sum + s.confidence, 0) /
+              daySessions.length
+            ).toFixed(2)
+          )
+        : null;
+
+    const label = d.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+    });
+
+    points.push({
+      date: dateStr,
+      label,
+      totalMinutes,
+      totalHours: Number((totalMinutes / 60).toFixed(2)),
+      avgConfidence,
+      sessionCount: daySessions.length,
+    });
+  }
+
+  return points;
+}
+
+/**
  * Identifies the subject with the lowest recorded average confidence rating.
  */
 export function getWeakestSubject(
@@ -178,18 +269,43 @@ export function getWeakestSubject(
 }
 
 /**
- * Generates dynamic alerts from actual saved sessions & weekly goal.
+ * Generates context-aware dynamic alerts from actual saved sessions & weekly goal.
+ * Never fabricates meaningless inactivity warnings when no sessions exist.
  */
 export function generateSmartAlerts(
   sessions: StudySession[],
   trackedSubjects: string[],
-  weeklyHoursGoal: number,
+  weeklyHoursGoal: number | null,
   referenceDate: Date = new Date()
 ): StudyAlert[] {
   const alerts: StudyAlert[] = [];
+
+  if (sessions.length === 0) {
+    alerts.push({
+      id: 'first-session-guidance',
+      type: 'guidance',
+      severity: 'info',
+      title: 'Getting Started',
+      message:
+        'Log your first study session to unlock subject analytics, confidence insights, and smart revision reminders.',
+    });
+
+    if (weeklyHoursGoal === null) {
+      alerts.push({
+        id: 'configure-goal-guidance',
+        type: 'guidance',
+        severity: 'info',
+        title: 'Weekly Target',
+        message:
+          'Your weekly study-hours goal is not configured yet. Set a target in Goals & Insights or Preferences.',
+      });
+    }
+    return alerts;
+  }
+
   const todayStr = toLocalDateString(referenceDate);
 
-  // Alert 1: Inactive Subject (>= 3 days since last session, or never studied)
+  // Alert 1: Inactive Subject (>= 3 days since last session)
   const latestBySubject = new Map<string, string>();
   sessions.forEach((session) => {
     const prev = latestBySubject.get(session.subject);
@@ -212,7 +328,6 @@ export function generateSmartAlerts(
     }
   });
 
-  // Sort: subjects with a recorded date >= 3 days ago first (oldest first), then never-studied
   inactiveCandidates.sort((a, b) => {
     if (a.daysAgo !== null && b.daysAgo !== null) return b.daysAgo - a.daysAgo;
     if (a.daysAgo !== null) return -1;
@@ -251,35 +366,93 @@ export function generateSmartAlerts(
 
   // Alert 2: Weekly Goal remaining hours
   const goal = getWeeklyGoalProgress(sessions, weeklyHoursGoal, referenceDate);
-  if (goal.isCompleted) {
-    alerts.push({
-      id: 'weekly-goal-complete',
-      type: 'weekly-goal',
-      severity: 'success',
-      title: 'Weekly Goal Reached',
-      message: `You’ve completed ${formatMinutesToHoursAndMinutes(goal.completedMinutes)} and reached your ${goal.targetHours}-hour weekly target.`,
-    });
-  } else {
-    const remainingHoursText = formatMinutesToDecimalHours(goal.remainingMinutes);
-    const unit = remainingHoursText === '1' ? 'hour' : 'hours';
-    alerts.push({
-      id: 'weekly-goal-remaining',
-      type: 'weekly-goal',
-      severity: 'info',
-      title: 'Weekly Goal',
-      message: `You’re ${remainingHoursText} ${unit} short of this week’s target.`,
-    });
+  if (goal.isConfigured && goal.targetHours !== null) {
+    if (goal.isCompleted) {
+      alerts.push({
+        id: 'weekly-goal-complete',
+        type: 'weekly-goal',
+        severity: 'success',
+        title: 'Weekly Goal Reached',
+        message: `You’ve completed ${formatMinutesToHoursAndMinutes(goal.completedMinutes)} and reached your ${goal.targetHours}-hour weekly target.`,
+      });
+    } else {
+      const remainingHoursText = formatMinutesToDecimalHours(goal.remainingMinutes);
+      const unit = remainingHoursText === '1' ? 'hour' : 'hours';
+      alerts.push({
+        id: 'weekly-goal-remaining',
+        type: 'weekly-goal',
+        severity: 'info',
+        title: 'Weekly Goal',
+        message: `You’re ${remainingHoursText} ${unit} short of this week’s target.`,
+      });
+    }
   }
 
   return alerts;
 }
 
 /**
- * Generates explicit sample sessions (clearly marked with isSample: true)
- * only when the student opts to explore with demo data.
+ * Generates data-driven study suggestions based on actual records.
+ */
+export function generateStudyInsights(
+  sessions: StudySession[],
+  trackedSubjects: string[],
+  weeklyHoursGoal: number | null,
+  referenceDate: Date = new Date()
+): string[] {
+  if (sessions.length === 0) {
+    return [
+      'Start with one focused 25–45 minute session today to establish your baseline.',
+      'Rate your confidence (1–5) after each session so StudySprint can pinpoint topics that need revision.',
+    ];
+  }
+
+  const insights: string[] = [];
+  const weakest = getWeakestSubject(sessions, trackedSubjects);
+  if (weakest && weakest.avgConfidence <= 3.5) {
+    insights.push(
+      `Prioritize ${weakest.subject} next — it currently has your lowest average confidence (${weakest.avgConfidence.toFixed(1)}/5).`
+    );
+  }
+
+  const goal = getWeeklyGoalProgress(sessions, weeklyHoursGoal, referenceDate);
+  if (goal.isConfigured && !goal.isCompleted && goal.remainingMinutes > 0) {
+    const dailySuggested = Math.max(15, Math.round(goal.remainingMinutes / 3));
+    insights.push(
+      `Logging ~${formatMinutesToHoursAndMinutes(dailySuggested)} per day over the next 3 days will keep you on pace for your ${goal.targetHours}h weekly goal.`
+    );
+  }
+
+  const streak = getStudyStreak(sessions, referenceDate);
+  if (streak >= 2) {
+    insights.push(
+      `You are on a ${streak}-day study streak. Keep your momentum going with a short review session today.`
+    );
+  }
+
+  if (insights.length === 0) {
+    insights.push(
+      'Your study distribution and confidence scores look balanced. Maintain steady daily sessions.'
+    );
+  }
+
+  return insights;
+}
+
+export const DEMO_PREFERENCES: StudentPreferences = {
+  displayName: 'Demo Student',
+  subjects: ['Mathematics', 'Computer Science', 'Physics'],
+  weeklyHoursGoal: 15,
+  onboardingCompleted: true,
+  skipIntroOnReturn: false,
+  updatedAt: '',
+};
+
+/**
+ * Generates explicit demo sessions (kept completely isolated from real localStorage).
  */
 export function createSampleSessions(
-  trackedSubjects: string[],
+  trackedSubjects: string[] = DEMO_PREFERENCES.subjects,
   referenceDate: Date = new Date()
 ): StudySession[] {
   const subjects =
@@ -300,7 +473,7 @@ export function createSampleSessions(
 
   return [
     {
-      id: `sample-${Date.now()}-1`,
+      id: 'demo-session-1',
       date: shiftDate(0),
       subject: subjects[0],
       durationMinutes: 90,
@@ -311,7 +484,7 @@ export function createSampleSessions(
       updatedAt: now,
     },
     {
-      id: `sample-${Date.now()}-2`,
+      id: 'demo-session-2',
       date: shiftDate(1),
       subject: subjects[1],
       durationMinutes: 120,
@@ -322,7 +495,7 @@ export function createSampleSessions(
       updatedAt: now,
     },
     {
-      id: `sample-${Date.now()}-3`,
+      id: 'demo-session-3',
       date: shiftDate(4),
       subject: subjects[2],
       durationMinutes: 60,

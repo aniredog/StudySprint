@@ -1,12 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   LogOut,
   Plus,
   SlidersHorizontal,
   Sparkles,
   Timer,
-  Trash2,
 } from 'lucide-react';
 import { StudySprintLogo } from '../branding/StudySprintLogo';
 import { GlassSurface } from '../glass/GlassSurface';
@@ -17,6 +16,8 @@ import { DashboardMetrics } from './DashboardMetrics';
 import { SubjectChart } from './SubjectChart';
 import { SmartAlerts } from './SmartAlerts';
 import { NeglectedSubjects } from './NeglectedSubjects';
+import { AnalyticsView } from './AnalyticsView';
+import { GoalsInsightsView } from './GoalsInsightsView';
 import { DashboardSection, GlassSidebar } from './GlassSidebar';
 import { SessionHistory } from '../sessions/SessionHistory';
 import { SessionModal } from '../sessions/SessionModal';
@@ -26,7 +27,9 @@ import {
   diffDaysBetween,
   generateSmartAlerts,
   getLast7DaysMinutes,
+  getStudyStreak,
   getSubjectBreakdown,
+  getTodayMinutes,
   getWeakestSubject,
   getWeeklyGoalProgress,
   toLocalDateString,
@@ -37,18 +40,18 @@ import type { SessionInput } from '../../hooks/useStudySessions';
 interface DashboardViewProps {
   preferences: StudentPreferences;
   sessions: StudySession[];
-  hasSampleSessions: boolean;
+  isDemoMode: boolean;
   storageWarning: string | null;
   reducedMotion: boolean;
   onAddSession: (input: SessionInput) => void;
   onUpdateSession: (id: string, input: SessionInput) => void;
   onDeleteSession: (id: string) => void;
-  onLoadSampleData: () => void;
-  onClearSampleData: () => void;
+  onEnterDemo: () => void;
+  onExitDemo: () => void;
   onSavePreferences: (next: {
     displayName: string;
     subjects: string[];
-    weeklyHoursGoal: number;
+    weeklyHoursGoal: number | null;
     skipIntroOnReturn: boolean;
   }) => void;
   onResetAll: () => void;
@@ -59,14 +62,14 @@ interface DashboardViewProps {
 export const DashboardView: React.FC<DashboardViewProps> = ({
   preferences,
   sessions,
-  hasSampleSessions,
+  isDemoMode,
   storageWarning,
   reducedMotion,
   onAddSession,
   onUpdateSession,
   onDeleteSession,
-  onLoadSampleData,
-  onClearSampleData,
+  onEnterDemo,
+  onExitDemo,
   onSavePreferences,
   onResetAll,
   onBackToEntry,
@@ -108,6 +111,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   const todayStr = toLocalDateString();
 
+  const todayMinutes = useMemo(() => getTodayMinutes(sessions), [sessions]);
+
   const last7DaysMinutes = useMemo(
     () => getLast7DaysMinutes(sessions),
     [sessions]
@@ -121,6 +126,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       }).length,
     [sessions, todayStr]
   );
+
+  const studyStreak = useMemo(() => getStudyStreak(sessions), [sessions]);
 
   const weeklyGoal = useMemo(
     () => getWeeklyGoalProgress(sessions, preferences.weeklyHoursGoal),
@@ -196,9 +203,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </div>
                   <div>
                     <h1 className="font-display text-base font-semibold tracking-tight text-[#F4F5FC] sm:text-lg">
-                      {preferences.displayName
-                        ? `${preferences.displayName}’s Study Planner`
-                        : 'Personal Study Planner'}
+                      {isDemoMode
+                        ? 'Demo Study Planner'
+                        : preferences.displayName
+                          ? `${preferences.displayName}’s Study Planner`
+                          : 'Personal Study Planner'}
                     </h1>
                     <p className="text-xs text-[#A6AEC0]">
                       Make every study session count.
@@ -230,7 +239,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     className="lg:hidden"
                   >
                     <SlidersHorizontal className="h-3.5 w-3.5" />
-                    <span>Preferences</span>
                   </GlassButton>
                   <GlassButton
                     variant="ghost"
@@ -252,71 +260,147 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </p>
           )}
 
-          {hasSampleSessions && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-100">
+          {/* Isolated Demo Mode Banner */}
+          {isDemoMode && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/35 bg-amber-500/12 px-4 py-3 text-xs text-amber-100">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4 shrink-0 text-amber-300" />
                 <span>
-                  Sample sessions are currently loaded for preview. Real sessions you add are saved separately.
+                  <strong>Demo Mode Active:</strong> Exploring isolated sample data. Your real localStorage records are untouched.
                 </span>
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  onClearSampleData();
-                  showToast('Sample data cleared.', 'info');
-                }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/30 bg-amber-400/15 px-3 py-1.5 font-medium text-amber-100 transition-colors hover:bg-amber-400/25"
+                onClick={onExitDemo}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/35 bg-amber-400/20 px-3 py-1.5 font-medium text-amber-50 transition-colors hover:bg-amber-400/30"
               >
-                <Trash2 className="h-3.5 w-3.5" />
-                <span>Clear Sample Data</span>
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Exit Demo Mode</span>
               </button>
             </div>
           )}
 
-          {activeSection === 'overview' && (
-            <>
-              <SmartAlerts alerts={alerts} />
+          <AnimatePresence mode="wait">
+            {activeSection === 'overview' && (
+              <motion.div
+                key="section-overview"
+                initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                transition={{ duration: reducedMotion ? 0.1 : 0.24 }}
+                className="space-y-6"
+              >
+                <SmartAlerts alerts={alerts} />
 
-              <DashboardMetrics
-                last7DaysMinutes={last7DaysMinutes}
-                last7DaysSessionCount={last7DaysSessionCount}
-                weeklyGoal={weeklyGoal}
-                weakestSubject={weakestSubject}
-                reducedMotion={reducedMotion}
-              />
+                <DashboardMetrics
+                  todayMinutes={todayMinutes}
+                  last7DaysMinutes={last7DaysMinutes}
+                  last7DaysSessionCount={last7DaysSessionCount}
+                  studyStreak={studyStreak}
+                  weeklyGoal={weeklyGoal}
+                  weakestSubject={weakestSubject}
+                  reducedMotion={reducedMotion}
+                  onConfigureGoal={() => setActiveSection('goals')}
+                />
 
-              <SubjectChart
-                breakdown={breakdown}
-                hasAnySessions={sessions.length > 0}
-                reducedMotion={reducedMotion}
-                onLogSession={() => openAddModal()}
-                onLoadSampleData={() => {
-                  onLoadSampleData();
-                  showToast('Sample sessions loaded for preview.', 'info');
-                }}
-              />
+                <SubjectChart
+                  breakdown={breakdown}
+                  hasAnySessions={sessions.length > 0}
+                  reducedMotion={reducedMotion}
+                  onLogSession={() => openAddModal()}
+                  onLoadSampleData={onEnterDemo}
+                />
 
-              <NeglectedSubjects
-                sessions={sessions}
-                trackedSubjects={preferences.subjects}
-                reducedMotion={reducedMotion}
-                onQuickLogSubject={(subj) => openAddModal(subj)}
-              />
-            </>
-          )}
+                {sessions.length > 0 && (
+                  <NeglectedSubjects
+                    sessions={sessions}
+                    trackedSubjects={preferences.subjects}
+                    reducedMotion={reducedMotion}
+                    onQuickLogSubject={(subj) => openAddModal(subj)}
+                  />
+                )}
 
-          <SessionHistory
-            sessions={sessions}
-            subjects={preferences.subjects}
-            reducedMotion={reducedMotion}
-            onAddSession={() => openAddModal()}
-            onEditSession={openEditModal}
-            onDeleteSession={(id) => setPendingDeleteId(id)}
-          />
+                <SessionHistory
+                  sessions={sessions}
+                  subjects={preferences.subjects}
+                  reducedMotion={reducedMotion}
+                  onAddSession={() => openAddModal()}
+                  onEditSession={openEditModal}
+                  onDeleteSession={(id) => setPendingDeleteId(id)}
+                />
+              </motion.div>
+            )}
+
+            {activeSection === 'analytics' && (
+              <motion.div
+                key="section-analytics"
+                initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                transition={{ duration: reducedMotion ? 0.1 : 0.24 }}
+              >
+                <AnalyticsView
+                  sessions={sessions}
+                  trackedSubjects={preferences.subjects}
+                  reducedMotion={reducedMotion}
+                  onLogSession={() => openAddModal()}
+                  onEnterDemo={onEnterDemo}
+                />
+              </motion.div>
+            )}
+
+            {activeSection === 'sessions' && (
+              <motion.div
+                key="section-sessions"
+                initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                transition={{ duration: reducedMotion ? 0.1 : 0.24 }}
+              >
+                <SessionHistory
+                  sessions={sessions}
+                  subjects={preferences.subjects}
+                  reducedMotion={reducedMotion}
+                  onAddSession={() => openAddModal()}
+                  onEditSession={openEditModal}
+                  onDeleteSession={(id) => setPendingDeleteId(id)}
+                />
+              </motion.div>
+            )}
+
+            {activeSection === 'goals' && (
+              <motion.div
+                key="section-goals"
+                initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                transition={{ duration: reducedMotion ? 0.1 : 0.24 }}
+              >
+                <GoalsInsightsView
+                  preferences={preferences}
+                  sessions={sessions}
+                  reducedMotion={reducedMotion}
+                  onUpdateGoal={(hours) => {
+                    onSavePreferences({
+                      displayName: preferences.displayName,
+                      subjects: preferences.subjects,
+                      weeklyHoursGoal: hours,
+                      skipIntroOnReturn: preferences.skipIntroOnReturn,
+                    });
+                    showToast(`Weekly goal updated to ${hours}h.`);
+                  }}
+                  onQuickLogSubject={(subj) => openAddModal(subj)}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           <footer className="flex flex-wrap items-center justify-between gap-3 pb-4 text-xs text-[#A6AEC0]/75">
-            <span>All study data is stored locally in this browser.</span>
+            <span>
+              {isDemoMode
+                ? 'Demo mode is isolated from your local browser storage.'
+                : 'All study data is stored locally in this browser.'}
+            </span>
             <button
               type="button"
               onClick={onReplayIntro}
@@ -359,7 +443,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         }}
       />
 
-      {/* Sprint Focus Timer (Optional Bonus) */}
+      {/* Sprint Focus Timer */}
       <FocusTimerModal
         isOpen={focusTimerOpen}
         subjects={preferences.subjects}
@@ -375,7 +459,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       <ConfirmDialog
         isOpen={pendingDeleteId !== null}
         title="Delete study session?"
-        description="This will remove the session from your local history and immediately recalculate your dashboard totals and alerts."
+        description="This will remove the session from your history and immediately recalculate your dashboard totals and alerts."
         confirmLabel="Delete Session"
         reducedMotion={reducedMotion}
         onCancel={() => setPendingDeleteId(null)}

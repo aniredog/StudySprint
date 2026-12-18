@@ -83,6 +83,8 @@ const SessionModalContent: React.FC<SessionModalProps> = ({
   const [subject, setSubject] = useState(
     () => editingSession?.subject ?? defaultSubject ?? availableSubjects[0] ?? ''
   );
+  const [isCustomSubject, setIsCustomSubject] = useState(false);
+  const [customSubject, setCustomSubject] = useState('');
   const [duration, setDuration] = useState(() =>
     editingSession ? String(editingSession.durationMinutes) : '60'
   );
@@ -111,8 +113,11 @@ const SessionModalContent: React.FC<SessionModalProps> = ({
       }
     }
 
-    if (!subject.trim()) {
-      nextErrors.subject = 'Please select a subject.';
+    const resolvedSubject = isCustomSubject
+      ? customSubject.trim()
+      : subject.trim();
+    if (!resolvedSubject) {
+      nextErrors.subject = 'Please select or enter a subject.';
     }
 
     const parsedDuration = Number(duration);
@@ -137,7 +142,7 @@ const SessionModalContent: React.FC<SessionModalProps> = ({
     onSubmit(
       {
         date,
-        subject: subject.trim(),
+        subject: resolvedSubject,
         durationMinutes: Math.round(parsedDuration),
         confidence,
         notes: notes.trim() || undefined,
@@ -212,9 +217,15 @@ const SessionModalContent: React.FC<SessionModalProps> = ({
               </label>
               <select
                 id="session-subject"
-                value={subject}
+                value={isCustomSubject ? '__custom__' : subject}
                 onChange={(e) => {
-                  setSubject(e.target.value);
+                  const val = e.target.value;
+                  if (val === '__custom__') {
+                    setIsCustomSubject(true);
+                  } else {
+                    setIsCustomSubject(false);
+                    setSubject(val);
+                  }
                   setErrors((prev) => ({ ...prev, subject: undefined }));
                 }}
                 className="glass-input w-full rounded-xl bg-[#0B0E1A] px-3.5 py-2.5 text-sm text-[#F4F5FC]"
@@ -225,7 +236,24 @@ const SessionModalContent: React.FC<SessionModalProps> = ({
                     {subj}
                   </option>
                 ))}
+                <option value="__custom__" className="bg-[#0B0E1A]">
+                  + Custom subject…
+                </option>
               </select>
+              {isCustomSubject && (
+                <input
+                  type="text"
+                  value={customSubject}
+                  onChange={(e) => {
+                    setCustomSubject(e.target.value);
+                    setErrors((prev) => ({ ...prev, subject: undefined }));
+                  }}
+                  placeholder="Enter subject name…"
+                  aria-label="Custom subject name"
+                  maxLength={36}
+                  className="glass-input mt-2 w-full rounded-xl px-3.5 py-2 text-xs text-[#F4F5FC] placeholder:text-[#A6AEC0]/60"
+                />
+              )}
               {errors.subject && (
                 <p className="text-xs text-rose-300" role="alert">
                   {errors.subject}

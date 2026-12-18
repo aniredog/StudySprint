@@ -11,9 +11,9 @@ interface LightFieldProps {
 
 /**
  * Volumetric cosmic cloud & white-purple-black space lighting:
- * - Soft luminous white nebula clouds in space (upper-left, upper-right, and central mist)
+ * - Organic SVG white nebula cloud formations in deep space
  * - Rich purple (#8878F5) & electric icy-blue (#77A8FF) atmospheric illumination
- * - Deep black space contrast + pointer-driven 3D parallax
+ * - Multi-layer pointer-driven 3D parallax
  */
 export const LightField: React.FC<LightFieldProps> = ({
   intensity = 'normal',
@@ -23,34 +23,69 @@ export const LightField: React.FC<LightFieldProps> = ({
   smoothY,
 }) => {
   const baseOpacity =
-    intensity === 'subtle' ? 0.38 : intensity === 'expanded' ? 0.92 : 0.78;
+    intensity === 'subtle' ? 0.38 : intensity === 'expanded' ? 0.94 : 0.82;
 
-  const cloudX = useTransform(smoothX, [-1, 1], [26, -26]);
-  const cloudY = useTransform(smoothY, [-1, 1], [18, -18]);
-  const leftX = useTransform(smoothX, [-1, 1], [36, -36]);
-  const leftY = useTransform(smoothY, [-1, 1], [24, -24]);
-  const rightX = useTransform(smoothX, [-1, 1], [-36, 36]);
-  const rightY = useTransform(smoothY, [-1, 1], [-24, 24]);
+  const cloudX = useTransform(smoothX, [-1, 1], [28, -28]);
+  const cloudY = useTransform(smoothY, [-1, 1], [20, -20]);
+  const leftX = useTransform(smoothX, [-1, 1], [38, -38]);
+  const leftY = useTransform(smoothY, [-1, 1], [26, -26]);
+  const rightX = useTransform(smoothX, [-1, 1], [-38, 38]);
+  const rightY = useTransform(smoothY, [-1, 1], [-26, 26]);
 
   return (
     <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
-      {/* Luminous white cosmic clouds in deep space */}
+      {/* Organic SVG White Nebula Cloud Formations */}
       <motion.div
         className={
-          reducedMotion ? 'absolute -inset-10' : 'absolute -inset-10 animate-ambient-primary'
+          reducedMotion ? 'absolute -inset-12' : 'absolute -inset-12 animate-ambient-primary'
         }
         animate={{ opacity: baseOpacity }}
         transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
         style={{
           x: reducedMotion ? 0 : cloudX,
           y: reducedMotion ? 0 : cloudY,
-          background: `
-            radial-gradient(38% 32% at 14% 14%, rgba(244, 245, 252, 0.2) 0%, rgba(196, 186, 255, 0.14) 36%, rgba(136, 120, 245, 0.08) 62%, transparent 82%),
-            radial-gradient(34% 28% at 84% 18%, rgba(244, 245, 252, 0.18) 0%, rgba(168, 202, 255, 0.13) 38%, rgba(119, 168, 255, 0.07) 64%, transparent 84%),
-            radial-gradient(44% 26% at 52% 28%, rgba(244, 245, 252, 0.12) 0%, rgba(136, 120, 245, 0.16) 44%, transparent 78%)
-          `,
         }}
-      />
+      >
+        <svg
+          className="h-full w-full"
+          viewBox="0 0 1440 900"
+          fill="none"
+          preserveAspectRatio="xMidYMid slice"
+        >
+          <defs>
+            <filter id="nebula-blur-lg" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="52" />
+            </filter>
+            <linearGradient id="white-cloud-left" x1="0" y1="0" x2="620" y2="420" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#F4F5FC" stopOpacity="0.24" />
+              <stop offset="45%" stopColor="#C8BEFF" stopOpacity="0.16" />
+              <stop offset="100%" stopColor="#8878F5" stopOpacity="0" />
+            </linearGradient>
+            <linearGradient id="white-cloud-right" x1="1440" y1="60" x2="820" y2="460" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#F4F5FC" stopOpacity="0.22" />
+              <stop offset="48%" stopColor="#A9CAFF" stopOpacity="0.15" />
+              <stop offset="100%" stopColor="#77A8FF" stopOpacity="0" />
+            </linearGradient>
+            <radialGradient id="white-cloud-center" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#F4F5FC" stopOpacity="0.15" />
+              <stop offset="50%" stopColor="#8878F5" stopOpacity="0.12" />
+              <stop offset="100%" stopColor="#04050B" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+
+          <g filter="url(#nebula-blur-lg)">
+            <path
+              d="M -60 40 C 140 10, 320 95, 480 180 C 590 240, 640 310, 420 350 C 210 385, 40 310, -80 220 Z"
+              fill="url(#white-cloud-left)"
+            />
+            <path
+              d="M 1500 80 C 1280 40, 1090 120, 960 220 C 860 295, 880 390, 1100 380 C 1290 370, 1430 290, 1520 200 Z"
+              fill="url(#white-cloud-right)"
+            />
+            <ellipse cx="720" cy="240" rx="340" ry="130" fill="url(#white-cloud-center)" />
+          </g>
+        </svg>
+      </motion.div>
 
       {/* Left-side violet & soft-white corner cloud illumination */}
       <motion.div
@@ -83,17 +118,6 @@ export const LightField: React.FC<LightFieldProps> = ({
             radial-gradient(44% 40% at 94% 14%, rgba(244, 245, 252, 0.15) 0%, rgba(119, 168, 255, 0.28) 34%, transparent 74%),
             radial-gradient(48% 44% at 88% 88%, rgba(119, 168, 255, 0.26) 0%, rgba(76, 130, 240, 0.12) 46%, transparent 76%)
           `,
-        }}
-      />
-
-      {/* Soft white-violet nebula mist behind center */}
-      <motion.div
-        className="absolute inset-0"
-        animate={{ opacity: intensity === 'subtle' ? 0.22 : 0.52 }}
-        transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-        style={{
-          background:
-            'radial-gradient(52% 38% at 50% 46%, rgba(244, 245, 252, 0.06) 0%, rgba(136, 120, 245, 0.15) 38%, rgba(119, 168, 255, 0.1) 58%, transparent 80%)',
         }}
       />
 

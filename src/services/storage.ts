@@ -7,7 +7,7 @@ const INTRO_PREF_KEY = 'studysprint.intro.v1';
 export const DEFAULT_PREFERENCES: StudentPreferences = {
   displayName: '',
   subjects: [],
-  weeklyHoursGoal: 15,
+  weeklyHoursGoal: null,
   onboardingCompleted: false,
   skipIntroOnReturn: false,
   updatedAt: '',
@@ -56,7 +56,7 @@ export function loadPreferences(): StudentPreferences {
       parsed.weeklyHoursGoal >= 1 &&
       parsed.weeklyHoursGoal <= 80
         ? Math.round(parsed.weeklyHoursGoal)
-        : DEFAULT_PREFERENCES.weeklyHoursGoal;
+        : null;
 
     let skipIntroOnReturn = Boolean(parsed.skipIntroOnReturn);
     const introRaw = window.localStorage.getItem(INTRO_PREF_KEY);

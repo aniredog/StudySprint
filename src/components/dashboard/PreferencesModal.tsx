@@ -16,7 +16,7 @@ interface PreferencesModalProps {
   onSave: (next: {
     displayName: string;
     subjects: string[];
-    weeklyHoursGoal: number;
+    weeklyHoursGoal: number | null;
     skipIntroOnReturn: boolean;
   }) => void;
   onResetAll: () => void;
@@ -67,7 +67,7 @@ const PreferencesModalContent: React.FC<PreferencesModalProps> = ({
   const [displayName, setDisplayName] = useState(preferences.displayName);
   const [subjects, setSubjects] = useState<string[]>(preferences.subjects);
   const [weeklyGoal, setWeeklyGoal] = useState<number>(
-    preferences.weeklyHoursGoal
+    preferences.weeklyHoursGoal ?? 15
   );
   const [skipIntroOnReturn, setSkipIntroOnReturn] = useState<boolean>(
     preferences.skipIntroOnReturn

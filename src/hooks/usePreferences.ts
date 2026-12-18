@@ -21,7 +21,7 @@ export function usePreferences() {
     (next: {
       displayName: string;
       subjects: string[];
-      weeklyHoursGoal: number;
+      weeklyHoursGoal: number | null;
       skipIntroOnReturn?: boolean;
     }) => {
       const sanitized: StudentPreferences = {
@@ -29,7 +29,10 @@ export function usePreferences() {
         subjects: Array.from(
           new Set(next.subjects.map((s) => s.trim()).filter(Boolean))
         ),
-        weeklyHoursGoal: Math.min(80, Math.max(1, Math.round(next.weeklyHoursGoal))),
+        weeklyHoursGoal:
+          next.weeklyHoursGoal !== null && next.weeklyHoursGoal > 0
+            ? Math.min(80, Math.max(1, Math.round(next.weeklyHoursGoal)))
+            : null,
         onboardingCompleted: true,
         skipIntroOnReturn:
           next.skipIntroOnReturn ?? preferences.skipIntroOnReturn,

@@ -15,7 +15,7 @@ export interface StudySession {
 export interface StudentPreferences {
   displayName: string;
   subjects: string[];
-  weeklyHoursGoal: number;
+  weeklyHoursGoal: number | null; // null = unconfigured for brand-new users
   onboardingCompleted: boolean;
   skipIntroOnReturn: boolean;
   updatedAt: string;
@@ -29,6 +29,15 @@ export interface SubjectBreakdownItem {
   avgConfidence: number | null;
 }
 
+export interface DailyTrendPoint {
+  date: string;
+  label: string;
+  totalMinutes: number;
+  totalHours: number;
+  avgConfidence: number | null;
+  sessionCount: number;
+}
+
 export interface WeakestSubjectInfo {
   subject: string;
   avgConfidence: number;
@@ -36,17 +45,18 @@ export interface WeakestSubjectInfo {
 }
 
 export interface WeeklyGoalProgress {
-  targetHours: number;
+  targetHours: number | null;
   targetMinutes: number;
   completedMinutes: number;
   remainingMinutes: number;
   percentComplete: number;
   isCompleted: boolean;
+  isConfigured: boolean;
 }
 
 export interface StudyAlert {
   id: string;
-  type: 'inactive-subject' | 'weekly-goal';
+  type: 'inactive-subject' | 'weekly-goal' | 'guidance';
   severity: 'info' | 'warning' | 'success';
   title: string;
   message: string;

@@ -142,7 +142,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               className="glass-floating inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium text-[#F4F5FC] transition-colors hover:border-[#8878F5]/50 hover:text-[#B4A9FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8878F5]"
             >
               <Sparkles className="h-3.5 w-3.5 text-[#77A8FF]" />
-              <span>Explore sample dashboard</span>
+              <span>Explore Demo Data</span>
             </button>
 
             <button

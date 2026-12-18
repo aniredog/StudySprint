@@ -1,16 +1,18 @@
 import React, { useState } from 'react';
 import {
+  BarChart3,
   ChevronLeft,
   ChevronRight,
   History,
   LayoutDashboard,
   LogOut,
   SlidersHorizontal,
+  Target,
 } from 'lucide-react';
 import { StudySprintLogo } from '../branding/StudySprintLogo';
 import { GlassSurface } from '../glass/GlassSurface';
 
-export type DashboardSection = 'overview' | 'sessions';
+export type DashboardSection = 'overview' | 'analytics' | 'sessions' | 'goals';
 
 interface GlassSidebarProps {
   activeSection: DashboardSection;
@@ -21,7 +23,7 @@ interface GlassSidebarProps {
 
 /**
  * CodeXr Glassy Sidebar v20-inspired collapsible navigation rail on desktop
- * and compact frosted-glass navigation bar on mobile/tablet.
+ * and compact frosted-glass navigation tabs on mobile/tablet.
  */
 export const GlassSidebar: React.FC<GlassSidebarProps> = ({
   activeSection,
@@ -37,7 +39,9 @@ export const GlassSidebar: React.FC<GlassSidebarProps> = ({
     icon: typeof LayoutDashboard;
   }> = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'analytics', label: 'Analytics', icon: BarChart3 },
     { id: 'sessions', label: 'Sessions', icon: History },
+    { id: 'goals', label: 'Goals & Insights', icon: Target },
   ];
 
   return (
@@ -52,7 +56,7 @@ export const GlassSidebar: React.FC<GlassSidebarProps> = ({
         <div className="sticky top-6">
           <GlassSurface variant="panel" className="flex flex-col justify-between p-3.5">
             <div>
-              <div className="flex items-center justify-between gap-2 px-1.5 pb-4 border-b border-white/10">
+              <div className="flex items-center justify-between gap-2 border-b border-white/10 px-1.5 pb-4">
                 <div className="flex items-center gap-2.5 overflow-hidden">
                   <StudySprintLogo size={28} activated />
                   {!collapsed && (
@@ -92,7 +96,7 @@ export const GlassSidebar: React.FC<GlassSidebarProps> = ({
                       }`}
                     >
                       <Icon className="h-4 w-4 shrink-0 text-[#77A8FF]" />
-                      {!collapsed && <span>{item.label}</span>}
+                      {!collapsed && <span className="truncate">{item.label}</span>}
                     </button>
                   );
                 })}
@@ -124,7 +128,7 @@ export const GlassSidebar: React.FC<GlassSidebarProps> = ({
       {/* Mobile / Tablet compact glass tab strip */}
       <nav
         aria-label="Mobile dashboard navigation"
-        className="flex items-center gap-2 lg:hidden"
+        className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:hidden"
       >
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -135,14 +139,14 @@ export const GlassSidebar: React.FC<GlassSidebarProps> = ({
               type="button"
               onClick={() => onSelectSection(item.id)}
               aria-current={active ? 'page' : undefined}
-              className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-medium transition-colors ${
+              className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium transition-colors ${
                 active
                   ? 'glass-chip-active text-[#F4F5FC]'
                   : 'glass-chip text-[#A6AEC0]'
               }`}
             >
-              <Icon className="h-3.5 w-3.5 text-[#77A8FF]" />
-              <span>{item.label}</span>
+              <Icon className="h-3.5 w-3.5 shrink-0 text-[#77A8FF]" />
+              <span className="truncate">{item.label}</span>
             </button>
           );
         })}

@@ -3,10 +3,13 @@ import {
   diffDaysBetween,
   formatMinutesToHoursAndMinutes,
   generateSmartAlerts,
+  generateStudyInsights,
+  getDailyTrend,
   getLast7DaysMinutes,
+  getStudyStreak,
   getSubjectBreakdown,
+  getTodayMinutes,
   getWeakestSubject,
-  getWeekStartDateString,
   getWeeklyGoalProgress,
   toLocalDateString,
 } from '../utils/studyStats';
@@ -44,10 +47,27 @@ describe('studyStats calculations', () => {
     expect(formatMinutesToHoursAndMinutes(155)).toBe('2h 35m');
   });
 
-  it('computes Monday week start and date differences accurately', () => {
+  it('computes local date strings and date differences accurately', () => {
     expect(toLocalDateString(refDate)).toBe('2026-12-18');
-    expect(getWeekStartDateString(refDate)).toBe('2026-12-14');
     expect(diffDaysBetween('2026-12-15', '2026-12-18')).toBe(3);
+  });
+
+  it('calculates today minutes and consecutive study streak', () => {
+    const sessions = [
+      makeSession({ id: '1', date: '2026-12-18', durationMinutes: 45 }),
+      makeSession({ id: '2', date: '2026-12-17', durationMinutes: 60 }),
+      makeSession({ id: '3', date: '2026-12-16', durationMinutes: 30 }),
+    ];
+    expect(getTodayMinutes(sessions, refDate)).toBe(45);
+    expect(getStudyStreak(sessions, refDate)).toBe(3);
+    expect(getDailyTrend(sessions, 7, refDate)).toHaveLength(7);
+  });
+
+  it('returns guidance alerts instead of inactivity warnings when sessions are empty', () => {
+    const alerts = generateSmartAlerts([], ['Mathematics'], null, refDate);
+    expect(alerts.some((a) => a.type === 'guidance')).toBe(true);
+    expect(alerts.some((a) => a.type === 'inactive-subject')).toBe(false);
+    expect(generateStudyInsights([], ['Mathematics'], null, refDate).length).toBeGreaterThan(0);
   });
 
   it('calculates rolling last 7 days minutes including today and 6 days prior', () => {

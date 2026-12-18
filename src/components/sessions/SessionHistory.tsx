@@ -19,6 +19,7 @@ interface SessionHistoryProps {
 }
 
 type DateFilter = 'all' | 'last7' | 'last30' | 'custom';
+type ConfidenceFilter = 'all' | 'low' | 'mid' | 'high';
 
 export const SessionHistory: React.FC<SessionHistoryProps> = ({
   sessions,
@@ -31,6 +32,8 @@ export const SessionHistory: React.FC<SessionHistoryProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [subjectFilter, setSubjectFilter] = useState('all');
   const [dateFilter, setDateFilter] = useState<DateFilter>('all');
+  const [confidenceFilter, setConfidenceFilter] =
+    useState<ConfidenceFilter>('all');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
 
@@ -48,6 +51,10 @@ export const SessionHistory: React.FC<SessionHistoryProps> = ({
       if (subjectFilter !== 'all' && session.subject !== subjectFilter) {
         return false;
       }
+
+      if (confidenceFilter === 'low' && session.confidence > 2) return false;
+      if (confidenceFilter === 'mid' && session.confidence !== 3) return false;
+      if (confidenceFilter === 'high' && session.confidence < 4) return false;
 
       if (dateFilter === 'last7') {
         const diff = diffDaysBetween(session.date, todayStr);
@@ -69,7 +76,15 @@ export const SessionHistory: React.FC<SessionHistoryProps> = ({
 
       return true;
     });
-  }, [sessions, subjectFilter, dateFilter, fromDate, toDate, searchQuery]);
+  }, [
+    sessions,
+    subjectFilter,
+    confidenceFilter,
+    dateFilter,
+    fromDate,
+    toDate,
+    searchQuery,
+  ]);
 
   return (
     <GlassSurface
@@ -95,7 +110,7 @@ export const SessionHistory: React.FC<SessionHistoryProps> = ({
 
       {/* Search & Filter Bar */}
       <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-12">
-        <div className="relative sm:col-span-6">
+        <div className="relative sm:col-span-5">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A6AEC0]" />
           <input
             type="search"
@@ -125,12 +140,36 @@ export const SessionHistory: React.FC<SessionHistoryProps> = ({
           </select>
         </div>
 
-        <div className="sm:col-span-3">
+        <div className="sm:col-span-2">
+          <select
+            value={confidenceFilter}
+            onChange={(e) =>
+              setConfidenceFilter(e.target.value as ConfidenceFilter)
+            }
+            aria-label="Filter by confidence"
+            className="glass-input w-full rounded-xl bg-[#0B0E1A] px-2.5 py-2.5 text-xs text-[#F4F5FC] sm:text-sm"
+          >
+            <option value="all" className="bg-[#0B0E1A]">
+              All confidence
+            </option>
+            <option value="low" className="bg-[#0B0E1A]">
+              1–2 Low
+            </option>
+            <option value="mid" className="bg-[#0B0E1A]">
+              3 Steady
+            </option>
+            <option value="high" className="bg-[#0B0E1A]">
+              4–5 High
+            </option>
+          </select>
+        </div>
+
+        <div className="sm:col-span-2">
           <select
             value={dateFilter}
             onChange={(e) => setDateFilter(e.target.value as DateFilter)}
             aria-label="Filter by date range"
-            className="glass-input w-full rounded-xl bg-[#0B0E1A] px-3 py-2.5 text-xs text-[#F4F5FC] sm:text-sm"
+            className="glass-input w-full rounded-xl bg-[#0B0E1A] px-2.5 py-2.5 text-xs text-[#F4F5FC] sm:text-sm"
           >
             <option value="all" className="bg-[#0B0E1A]">
               All dates
