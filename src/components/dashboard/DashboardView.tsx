@@ -16,6 +16,7 @@ import { DashboardMetrics } from './DashboardMetrics';
 import { SubjectChart } from './SubjectChart';
 import { SmartAlerts } from './SmartAlerts';
 import { NeglectedSubjects } from './NeglectedSubjects';
+import { FocusTimer } from './FocusTimer';
 import { DashboardSection, GlassSidebar } from './GlassSidebar';
 import { SessionHistory } from '../sessions/SessionHistory';
 import { SessionModal } from '../sessions/SessionModal';
@@ -24,6 +25,7 @@ import {
   diffDaysBetween,
   generateSmartAlerts,
   getLast7DaysMinutes,
+  getStudyStreakDays,
   getSubjectBreakdown,
   getWeakestSubject,
   getWeeklyGoalProgress,
@@ -75,6 +77,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [sessionModalOpen, setSessionModalOpen] = useState(false);
   const [editingSession, setEditingSession] = useState<StudySession | null>(null);
   const [defaultSubject, setDefaultSubject] = useState<string | null>(null);
+  const [defaultDuration, setDefaultDuration] = useState<number | null>(null);
   const [prefsModalOpen, setPrefsModalOpen] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
@@ -144,15 +147,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     [sessions, preferences.subjects, preferences.weeklyHoursGoal]
   );
 
-  const openAddModal = (subjectOverride?: string) => {
+  const streakDays = useMemo(() => getStudyStreakDays(sessions), [sessions]);
+
+  const openAddModal = (subjectOverride?: string, durationOverride?: number) => {
     setEditingSession(null);
     setDefaultSubject(subjectOverride ?? null);
+    setDefaultDuration(durationOverride ?? null);
     setSessionModalOpen(true);
   };
 
   const openEditModal = (session: StudySession) => {
     setEditingSession(session);
     setDefaultSubject(null);
+    setDefaultDuration(null);
     setSessionModalOpen(true);
   };
 
@@ -292,6 +299,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 reducedMotion={reducedMotion}
                 onQuickLogSubject={(subj) => openAddModal(subj)}
               />
+
+              <FocusTimer
+                streakDays={streakDays}
+                reducedMotion={reducedMotion}
+                onLogElapsedMinutes={(mins) => openAddModal(undefined, mins)}
+              />
             </>
           )}
 
@@ -322,12 +335,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         isOpen={sessionModalOpen}
         editingSession={editingSession}
         defaultSubject={defaultSubject}
+        defaultDurationMinutes={defaultDuration}
         subjects={preferences.subjects}
         reducedMotion={reducedMotion}
         onClose={() => {
           setSessionModalOpen(false);
           setEditingSession(null);
           setDefaultSubject(null);
+          setDefaultDuration(null);
         }}
         onSubmit={handleSessionSubmit}
       />

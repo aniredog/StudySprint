@@ -81,22 +81,15 @@ export function getLast7DaysMinutes(
 }
 
 /**
- * Weekly Goal progress for the current Mon-Sun week.
+ * Weekly Goal progress for "this week" (the rolling last 7 days:
+ * today and the 6 preceding days, per IAIB 2026 specification).
  */
 export function getWeeklyGoalProgress(
   sessions: StudySession[],
   weeklyHoursGoal: number,
   referenceDate: Date = new Date()
 ): WeeklyGoalProgress {
-  const weekStart = getWeekStartDateString(referenceDate);
-  const weekEnd = getWeekEndDateString(referenceDate);
-
-  const completedMinutes = sessions.reduce((sum, session) => {
-    if (session.date >= weekStart && session.date <= weekEnd) {
-      return sum + session.durationMinutes;
-    }
-    return sum;
-  }, 0);
+  const completedMinutes = getLast7DaysMinutes(sessions, referenceDate);
 
   const targetMinutes = Math.max(1, weeklyHoursGoal) * 60;
   const remainingMinutes = Math.max(0, targetMinutes - completedMinutes);
@@ -113,6 +106,40 @@ export function getWeeklyGoalProgress(
     percentComplete,
     isCompleted: completedMinutes >= targetMinutes,
   };
+}
+
+/**
+ * Counts consecutive days (ending today or yesterday) with at least one logged session.
+ */
+export function getStudyStreakDays(
+  sessions: StudySession[],
+  referenceDate: Date = new Date()
+): number {
+  if (sessions.length === 0) return 0;
+
+  const dateSet = new Set(sessions.map((s) => s.date));
+  const todayStr = toLocalDateString(referenceDate);
+  const yesterdayDate = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate() - 1
+  );
+  const yesterdayStr = toLocalDateString(yesterdayDate);
+
+  const cursor = dateSet.has(todayStr)
+    ? new Date(referenceDate.getFullYear(), referenceDate.getMonth(), referenceDate.getDate())
+    : dateSet.has(yesterdayStr)
+      ? yesterdayDate
+      : null;
+
+  if (!cursor) return 0;
+
+  let streak = 0;
+  while (dateSet.has(toLocalDateString(cursor))) {
+    streak += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
 }
 
 /**
@@ -235,7 +262,7 @@ export function generateSmartAlerts(
         type: 'inactive-subject',
         severity: 'warning',
         title: 'Inactive Subject',
-        message: `You haven't studied ${top.subject} for ${top.daysAgo} days. Consider scheduling a session.`,
+        message: `You haven’t studied ${top.subject} for ${top.daysAgo} days. Time to revise it!`,
       });
     } else {
       alerts.push({
@@ -268,12 +295,13 @@ export function generateSmartAlerts(
     });
   } else {
     const remainingHoursText = formatMinutesToDecimalHours(goal.remainingMinutes);
+    const unit = remainingHoursText === '1' ? 'hour' : 'hours';
     alerts.push({
       id: 'weekly-goal-remaining',
       type: 'weekly-goal',
       severity: 'info',
       title: 'Weekly Goal',
-      message: `You have ${remainingHoursText} hours remaining to reach your weekly goal.`,
+      message: `You’re ${remainingHoursText} ${unit} short of this week’s target.`,
     });
   }
 
