@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Calendar, ChevronDown, ChevronUp, ExternalLink, FileText, Link2, Paperclip, Pencil, Plus, Search, StickyNote, Trash2, Video } from 'lucide-react';
 import { GlassSurface } from '../glass/GlassSurface';
 import { GlassButton } from '../glass/GlassButton';
+import { GlassSelect } from '../glass/GlassSelect';
 import {
   diffDaysBetween,
   formatMinutesToHoursAndMinutes,
@@ -124,67 +125,43 @@ export const SessionHistory: React.FC<SessionHistoryProps> = ({
         </div>
 
         <div className="sm:col-span-3">
-          <select
+          <GlassSelect
             value={subjectFilter}
-            onChange={(e) => setSubjectFilter(e.target.value)}
-            aria-label="Filter by subject"
-            className="glass-input w-full rounded-xl bg-[#0B0E1A] px-3 py-2.5 text-xs text-[#F4F5FC] sm:text-sm"
-          >
-            <option value="all" className="bg-[#0B0E1A]">
-              All subjects
-            </option>
-            {filterSubjects.map((subj) => (
-              <option key={subj} value={subj} className="bg-[#0B0E1A]">
-                {subj}
-              </option>
-            ))}
-          </select>
+            onChange={setSubjectFilter}
+            ariaLabel="Filter by subject"
+            options={[
+              { value: 'all', label: 'All subjects' },
+              ...filterSubjects.map((subj) => ({ value: subj, label: subj })),
+            ]}
+          />
         </div>
 
         <div className="sm:col-span-2">
-          <select
+          <GlassSelect
             value={confidenceFilter}
-            onChange={(e) =>
-              setConfidenceFilter(e.target.value as ConfidenceFilter)
-            }
-            aria-label="Filter by confidence"
-            className="glass-input w-full rounded-xl bg-[#0B0E1A] px-2.5 py-2.5 text-xs text-[#F4F5FC] sm:text-sm"
-          >
-            <option value="all" className="bg-[#0B0E1A]">
-              All confidence
-            </option>
-            <option value="low" className="bg-[#0B0E1A]">
-              1–2 Low
-            </option>
-            <option value="mid" className="bg-[#0B0E1A]">
-              3 Steady
-            </option>
-            <option value="high" className="bg-[#0B0E1A]">
-              4–5 High
-            </option>
-          </select>
+            onChange={(val) => setConfidenceFilter(val as ConfidenceFilter)}
+            ariaLabel="Filter by confidence"
+            options={[
+              { value: 'all', label: 'All confidence' },
+              { value: 'low', label: '1–2 Low' },
+              { value: 'mid', label: '3 Steady' },
+              { value: 'high', label: '4–5 High' },
+            ]}
+          />
         </div>
 
         <div className="sm:col-span-2">
-          <select
+          <GlassSelect
             value={dateFilter}
-            onChange={(e) => setDateFilter(e.target.value as DateFilter)}
-            aria-label="Filter by date range"
-            className="glass-input w-full rounded-xl bg-[#0B0E1A] px-2.5 py-2.5 text-xs text-[#F4F5FC] sm:text-sm"
-          >
-            <option value="all" className="bg-[#0B0E1A]">
-              All dates
-            </option>
-            <option value="last7" className="bg-[#0B0E1A]">
-              Last 7 days
-            </option>
-            <option value="last30" className="bg-[#0B0E1A]">
-              Last 30 days
-            </option>
-            <option value="custom" className="bg-[#0B0E1A]">
-              Custom range
-            </option>
-          </select>
+            onChange={(val) => setDateFilter(val as DateFilter)}
+            ariaLabel="Filter by date range"
+            options={[
+              { value: 'all', label: 'All dates' },
+              { value: 'last7', label: 'Last 7 days' },
+              { value: 'last30', label: 'Last 30 days' },
+              { value: 'custom', label: 'Custom range' },
+            ]}
+          />
         </div>
       </div>
 

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { GlassSurface } from '../glass/GlassSurface';
 import { GlassButton } from '../glass/GlassButton';
+import { GlassSelect } from '../glass/GlassSelect';
 import { loadResources, persistResources } from '../../services/storage';
 import type { StudyResource } from '../../types/study';
 
@@ -148,34 +149,24 @@ export const ResourcesView: React.FC<ResourcesViewProps> = ({
               maxLength={80}
               className="glass-input rounded-xl px-3.5 py-2 text-xs text-[#F4F5FC] placeholder:text-[#A6AEC0]/60 sm:text-sm"
             />
-            <select
+            <GlassSelect
               value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-              aria-label="Resource subject"
-              className="glass-input rounded-xl bg-[#0B0E1A] px-3 py-2 text-xs text-[#F4F5FC] sm:text-sm"
-            >
-              {availableSubjects.map((s) => (
-                <option key={s} value={s} className="bg-[#0B0E1A]">
-                  {s}
-                </option>
-              ))}
-            </select>
-            <select
+              onChange={setSubject}
+              ariaLabel="Resource subject"
+              size="sm"
+              options={availableSubjects.map((s) => ({ value: s, label: s }))}
+            />
+            <GlassSelect
               value={type}
-              onChange={(e) => setType(e.target.value as 'website' | 'video' | 'notes')}
-              aria-label="Resource type"
-              className="glass-input rounded-xl bg-[#0B0E1A] px-3 py-2 text-xs text-[#F4F5FC] sm:text-sm"
-            >
-              <option value="website" className="bg-[#0B0E1A]">
-                Website / Article
-              </option>
-              <option value="video" className="bg-[#0B0E1A]">
-                Video Lecture
-              </option>
-              <option value="notes" className="bg-[#0B0E1A]">
-                Quick Note
-              </option>
-            </select>
+              onChange={(val) => setType(val as 'website' | 'video' | 'notes')}
+              ariaLabel="Resource type"
+              size="sm"
+              options={[
+                { value: 'website', label: 'Website / Article' },
+                { value: 'video', label: 'Video Lecture' },
+                { value: 'notes', label: 'Quick Note' },
+              ]}
+            />
           </div>
 
           {type !== 'notes' && (
@@ -228,44 +219,32 @@ export const ResourcesView: React.FC<ResourcesViewProps> = ({
           />
         </div>
         <div className="sm:col-span-3">
-          <select
+          <GlassSelect
             value={subjectFilter}
-            onChange={(e) => setSubjectFilter(e.target.value)}
-            aria-label="Filter resources by subject"
-            className="glass-input w-full rounded-xl bg-[#0B0E1A] px-3 py-2 text-xs text-[#F4F5FC] sm:text-sm"
-          >
-            <option value="all" className="bg-[#0B0E1A]">
-              All subjects
-            </option>
-            {availableSubjects.map((s) => (
-              <option key={s} value={s} className="bg-[#0B0E1A]">
-                {s}
-              </option>
-            ))}
-          </select>
+            onChange={setSubjectFilter}
+            ariaLabel="Filter resources by subject"
+            size="sm"
+            options={[
+              { value: 'all', label: 'All subjects' },
+              ...availableSubjects.map((s) => ({ value: s, label: s })),
+            ]}
+          />
         </div>
         <div className="sm:col-span-3">
-          <select
+          <GlassSelect
             value={typeFilter}
-            onChange={(e) =>
-              setTypeFilter(e.target.value as 'all' | 'website' | 'video' | 'notes')
+            onChange={(val) =>
+              setTypeFilter(val as 'all' | 'website' | 'video' | 'notes')
             }
-            aria-label="Filter resources by type"
-            className="glass-input w-full rounded-xl bg-[#0B0E1A] px-3 py-2 text-xs text-[#F4F5FC] sm:text-sm"
-          >
-            <option value="all" className="bg-[#0B0E1A]">
-              All types
-            </option>
-            <option value="website" className="bg-[#0B0E1A]">
-              Websites
-            </option>
-            <option value="video" className="bg-[#0B0E1A]">
-              Videos
-            </option>
-            <option value="notes" className="bg-[#0B0E1A]">
-              Notes
-            </option>
-          </select>
+            ariaLabel="Filter resources by type"
+            size="sm"
+            options={[
+              { value: 'all', label: 'All types' },
+              { value: 'website', label: 'Websites' },
+              { value: 'video', label: 'Videos' },
+              { value: 'notes', label: 'Notes' },
+            ]}
+          />
         </div>
       </div>
 

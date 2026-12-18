@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Lightbulb, Sparkles, Target } from 'lucide-react';
 import { GlassSurface } from '../glass/GlassSurface';
 import { GlassButton } from '../glass/GlassButton';
+import { GlassNumberInput } from '../glass/GlassNumberInput';
 import { WeeklyGoalDial } from '../onboarding/WeeklyGoalDial';
 import { NeglectedSubjects } from './NeglectedSubjects';
 import {
@@ -198,17 +199,15 @@ export const GoalsInsightsView: React.FC<GoalsInsightsViewProps> = ({
                     </span>
                   </div>
                   <div className="mt-2.5 flex items-center gap-2">
-                    <input
-                      type="number"
+                    <GlassNumberInput
                       min={0}
                       max={40}
                       value={target}
-                      onChange={(e) => {
-                        const val = Math.max(0, Math.min(40, Number(e.target.value) || 0));
-                        setSubjectGoalsDraft((prev) => ({ ...prev, [subj]: val }));
-                      }}
-                      aria-label={`Weekly target hours for ${subj}`}
-                      className="glass-input w-20 rounded-lg px-2.5 py-1.5 font-mono text-xs text-[#F4F5FC]"
+                      onChange={(val) =>
+                        setSubjectGoalsDraft((prev) => ({ ...prev, [subj]: val }))
+                      }
+                      ariaLabel={`Weekly target hours for ${subj}`}
+                      className="w-28"
                     />
                     <span className="text-xs text-[#A6AEC0]">hrs / week (0 = none)</span>
                   </div>

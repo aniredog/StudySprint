@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { FileText, Image as ImageIcon, Link2, Paperclip, StickyNote, Trash2, Video, X } from 'lucide-react';
 import { GlassSurface } from '../glass/GlassSurface';
 import { GlassButton } from '../glass/GlassButton';
+import { GlassSelect } from '../glass/GlassSelect';
 import { toLocalDateString } from '../../utils/studyStats';
 import type { ConfidenceRating, StudyAttachment, StudySession } from '../../types/study';
 import type { SessionInput } from '../../hooks/useStudySessions';
@@ -296,11 +297,11 @@ const SessionModalContent: React.FC<SessionModalProps> = ({
               >
                 Subject
               </label>
-              <select
+              <GlassSelect
                 id="session-subject"
+                ariaLabel="Subject"
                 value={isCustomSubject ? '__custom__' : subject}
-                onChange={(e) => {
-                  const val = e.target.value;
+                onChange={(val) => {
                   if (val === '__custom__') {
                     setIsCustomSubject(true);
                   } else {
@@ -309,18 +310,12 @@ const SessionModalContent: React.FC<SessionModalProps> = ({
                   }
                   setErrors((prev) => ({ ...prev, subject: undefined }));
                 }}
-                className="glass-input w-full rounded-xl bg-[#0B0E1A] px-3.5 py-2.5 text-sm text-[#F4F5FC]"
-              >
-                <option value="">Select subject…</option>
-                {availableSubjects.map((subj) => (
-                  <option key={subj} value={subj} className="bg-[#0B0E1A]">
-                    {subj}
-                  </option>
-                ))}
-                <option value="__custom__" className="bg-[#0B0E1A]">
-                  + Custom subject…
-                </option>
-              </select>
+                options={[
+                  { value: '', label: 'Select subject…' },
+                  ...availableSubjects.map((subj) => ({ value: subj, label: subj })),
+                  { value: '__custom__', label: '+ Custom subject…' },
+                ]}
+              />
               {isCustomSubject && (
                 <input
                   type="text"

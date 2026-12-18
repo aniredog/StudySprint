@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import { GlassSurface } from '../glass/GlassSurface';
 import { GlassButton } from '../glass/GlassButton';
+import { GlassSelect } from '../glass/GlassSelect';
+import { GlassNumberInput } from '../glass/GlassNumberInput';
 import { loadTimerState, persistTimerState } from '../../services/storage';
 import { toLocalDateString } from '../../utils/studyStats';
 import type { ConfidenceRating, TimerPersistedState } from '../../types/study';
@@ -217,11 +219,16 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
       ? 1 - state.remainingSeconds / totalSecondsForMode
       : 0;
 
-  const radius = immersive ? 128 : 104;
-  const box = immersive ? 300 : 250;
+  const radius = immersive ? 136 : 112;
+  const box = immersive ? 320 : 272;
   const cx = box / 2;
   const circ = 2 * Math.PI * radius;
-  const strokeDashoffset = circ * (1 - Math.min(1, Math.max(0, progress)));
+  const clampedProgress = Math.min(1, Math.max(0, progress));
+  const strokeDashoffset = circ * (1 - clampedProgress);
+  const tipAngleRad = (-90 + clampedProgress * 360) * (Math.PI / 180);
+  const tipX = cx + radius * Math.cos(tipAngleRad);
+  const tipY = cx + radius * Math.sin(tipAngleRad);
+  const tickCount = 60;
 
   const statusLabel = state.isRunning
     ? state.mode === 'focus'
@@ -259,79 +266,154 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
         ))}
       </div>
 
-      {/* Radial Clock */}
+      {/* Precision Celestial Chronometer */}
       <div className="relative my-6 flex items-center justify-center">
-        {state.ambientEffects && !reducedMotion && state.isRunning && (
+        {state.ambientEffects && !reducedMotion && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-4 rounded-full opacity-55 blur-2xl"
+            className={`pointer-events-none absolute -inset-5 rounded-full blur-2xl transition-opacity duration-700 ${
+              state.isRunning ? 'opacity-65' : 'opacity-30'
+            }`}
             style={{
               background:
                 state.mode === 'focus'
-                  ? 'radial-gradient(circle, rgba(136,120,245,0.4), transparent 70%)'
-                  : 'radial-gradient(circle, rgba(119,168,255,0.4), transparent 70%)',
+                  ? 'radial-gradient(circle, rgba(136,120,245,0.42) 0%, rgba(119,168,255,0.14) 48%, transparent 72%)'
+                  : 'radial-gradient(circle, rgba(119,168,255,0.42) 0%, rgba(136,120,245,0.14) 48%, transparent 72%)',
             }}
           />
         )}
 
-        <svg width={box} height={box} viewBox={`0 0 ${box} ${box}`}>
+        <svg
+          width={box}
+          height={box}
+          viewBox={`0 0 ${box} ${box}`}
+          className="overflow-visible"
+        >
           <defs>
             <linearGradient id="timer-grad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#8878F5" />
+              <stop offset="0%" stopColor="#B4A7FF" />
+              <stop offset="50%" stopColor="#8878F5" />
               <stop offset="100%" stopColor="#77A8FF" />
             </linearGradient>
+            <radialGradient id="timer-core-glass" cx="50%" cy="30%" r="70%">
+              <stop
+                offset="0%"
+                stopColor={
+                  state.appearance === 'nebula'
+                    ? 'rgba(136, 120, 245, 0.20)'
+                    : 'rgba(255, 255, 255, 0.08)'
+                }
+              />
+              <stop offset="60%" stopColor="rgba(12, 16, 32, 0.72)" />
+              <stop offset="100%" stopColor="rgba(6, 8, 16, 0.90)" />
+            </radialGradient>
+            <filter id="timer-arc-glow" x="-25%" y="-25%" width="150%" height="150%">
+              <feGaussianBlur stdDeviation="3.5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
           </defs>
 
-          {state.appearance === 'orbital' && (
-            <ellipse
-              cx={cx}
-              cy={cx}
-              rx={radius + 14}
-              ry={radius - 28}
-              transform={`rotate(-18 ${cx} ${cx})`}
-              fill="none"
-              stroke="rgba(119, 168, 255, 0.22)"
-              strokeWidth="1"
-            />
-          )}
+          {/* Outer precision tick ring */}
+          {state.appearance !== 'minimal' &&
+            Array.from({ length: tickCount }).map((_, idx) => {
+              const frac = idx / tickCount;
+              const angle = (-90 + frac * 360) * (Math.PI / 180);
+              const isMajor = idx % 5 === 0;
+              const r1 = radius + (isMajor ? 14 : 11);
+              const r2 = radius + 7;
+              const lit = frac <= clampedProgress && clampedProgress > 0;
+              return (
+                <line
+                  key={idx}
+                  x1={cx + r1 * Math.cos(angle)}
+                  y1={cx + r1 * Math.sin(angle)}
+                  x2={cx + r2 * Math.cos(angle)}
+                  y2={cx + r2 * Math.sin(angle)}
+                  stroke={
+                    lit
+                      ? '#9FC4FF'
+                      : isMajor
+                        ? 'rgba(255, 255, 255, 0.22)'
+                        : 'rgba(255, 255, 255, 0.08)'
+                  }
+                  strokeWidth={isMajor ? 1.5 : 1}
+                  strokeLinecap="round"
+                />
+              );
+            })}
 
+          {/* Inner frosted glass face */}
+          <circle
+            cx={cx}
+            cy={cx}
+            r={radius - 8}
+            fill="url(#timer-core-glass)"
+            stroke="rgba(255, 255, 255, 0.10)"
+            strokeWidth="1"
+          />
+
+          {/* Track ring */}
           <circle
             cx={cx}
             cy={cx}
             r={radius}
-            fill={
-              state.appearance === 'nebula'
-                ? 'rgba(136, 120, 245, 0.08)'
-                : 'rgba(8, 10, 18, 0.45)'
-            }
-            stroke="rgba(255, 255, 255, 0.1)"
-            strokeWidth="10"
+            fill="none"
+            stroke="rgba(255, 255, 255, 0.07)"
+            strokeWidth="7"
           />
 
+          {/* Active progress arc */}
           <circle
             cx={cx}
             cy={cx}
             r={radius}
             fill="none"
             stroke="url(#timer-grad)"
-            strokeWidth="10"
+            strokeWidth="7"
             strokeLinecap="round"
             strokeDasharray={circ}
             strokeDashoffset={strokeDashoffset}
             transform={`rotate(-90 ${cx} ${cx})`}
+            filter="url(#timer-arc-glow)"
             style={{ transition: 'stroke-dashoffset 0.35s linear' }}
           />
+
+          {/* Luminous comet-head indicator on active arc */}
+          {clampedProgress > 0.01 && (
+            <circle
+              cx={tipX}
+              cy={tipY}
+              r={4.5}
+              fill="#F4F5FC"
+              filter="url(#timer-arc-glow)"
+            />
+          )}
         </svg>
 
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="rounded-full border border-white/12 bg-white/[0.06] px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#77A8FF]">
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3 py-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#A8C8FF]">
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                state.isRunning
+                  ? 'animate-pulse bg-emerald-400'
+                  : 'bg-[#8878F5]'
+              }`}
+            />
             {statusLabel}
           </span>
-          <span className="mt-2 font-mono text-4xl font-semibold tracking-tight text-[#F4F5FC] sm:text-5xl">
+
+          <span className="mt-2.5 font-display text-5xl font-semibold tracking-tight text-[#F4F5FC] tabular-nums sm:text-[54px]">
             {minsText}:{secsText}
           </span>
-          <span className="mt-1.5 max-w-[160px] truncate text-xs font-medium text-[#A6AEC0]">
-            {state.sessionName || 'Focus Sprint'} · {state.subject}
+
+          <span className="mt-2 max-w-[180px] truncate text-xs font-medium text-[#D2D7E8]">
+            {state.sessionName || 'Focus Sprint'}
+          </span>
+          <span className="mt-0.5 max-w-[165px] truncate text-[11px] text-[#8E96AD]">
+            {state.subject}
           </span>
         </div>
       </div>
@@ -447,40 +529,34 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
             <label htmlFor="timer-subj" className="text-xs font-medium text-[#F4F5FC]">
               Subject
             </label>
-            <select
+            <GlassSelect
               id="timer-subj"
+              ariaLabel="Subject"
+              size="sm"
               value={state.subject}
-              onChange={(e) =>
-                setState((prev) => ({ ...prev, subject: e.target.value }))
-              }
-              className="glass-input w-full rounded-xl bg-[#0B0E1A] px-3 py-2 text-xs text-[#F4F5FC]"
-            >
-              {(subjects.length ? subjects : ['Mathematics']).map((s) => (
-                <option key={s} value={s} className="bg-[#0B0E1A]">
-                  {s}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setState((prev) => ({ ...prev, subject: val }))}
+              options={(subjects.length ? subjects : ['Mathematics']).map((s) => ({
+                value: s,
+                label: s,
+              }))}
+            />
           </div>
 
           <div className="space-y-1.5">
             <label htmlFor="timer-conf" className="text-xs font-medium text-[#F4F5FC]">
               Post-sprint confidence
             </label>
-            <select
+            <GlassSelect
               id="timer-conf"
-              value={confidence}
-              onChange={(e) =>
-                setConfidence(Number(e.target.value) as ConfidenceRating)
-              }
-              className="glass-input w-full rounded-xl bg-[#0B0E1A] px-3 py-2 text-xs text-[#F4F5FC]"
-            >
-              {[1, 2, 3, 4, 5].map((c) => (
-                <option key={c} value={c} className="bg-[#0B0E1A]">
-                  {c} / 5
-                </option>
-              ))}
-            </select>
+              ariaLabel="Post-sprint confidence"
+              size="sm"
+              value={String(confidence)}
+              onChange={(val) => setConfidence(Number(val) as ConfidenceRating)}
+              options={[1, 2, 3, 4, 5].map((c) => ({
+                value: String(c),
+                label: `${c} / 5`,
+              }))}
+            />
           </div>
         </div>
 
@@ -489,36 +565,33 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
             <label htmlFor="dur-focus" className="text-[11px] text-[#A6AEC0]">
               Focus (m)
             </label>
-            <input
+            <GlassNumberInput
               id="dur-focus"
-              type="number"
               min={5}
               max={120}
               value={state.focusMinutes}
-              onChange={(e) => {
-                const v = Math.min(120, Math.max(5, Number(e.target.value) || 25));
+              ariaLabel="Focus duration in minutes"
+              onChange={(v) =>
                 setState((prev) => ({
                   ...prev,
                   focusMinutes: v,
                   remainingSeconds:
                     prev.mode === 'focus' && !prev.isRunning ? v * 60 : prev.remainingSeconds,
-                }));
-              }}
-              className="glass-input w-full rounded-xl px-2.5 py-2 font-mono text-xs text-[#F4F5FC]"
+                }))
+              }
             />
           </div>
           <div className="space-y-1">
             <label htmlFor="dur-short" className="text-[11px] text-[#A6AEC0]">
               Short (m)
             </label>
-            <input
+            <GlassNumberInput
               id="dur-short"
-              type="number"
               min={1}
               max={30}
               value={state.shortBreakMinutes}
-              onChange={(e) => {
-                const v = Math.min(30, Math.max(1, Number(e.target.value) || 5));
+              ariaLabel="Short break duration in minutes"
+              onChange={(v) =>
                 setState((prev) => ({
                   ...prev,
                   shortBreakMinutes: v,
@@ -526,23 +599,21 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
                     prev.mode === 'short-break' && !prev.isRunning
                       ? v * 60
                       : prev.remainingSeconds,
-                }));
-              }}
-              className="glass-input w-full rounded-xl px-2.5 py-2 font-mono text-xs text-[#F4F5FC]"
+                }))
+              }
             />
           </div>
           <div className="space-y-1">
             <label htmlFor="dur-long" className="text-[11px] text-[#A6AEC0]">
               Long (m)
             </label>
-            <input
+            <GlassNumberInput
               id="dur-long"
-              type="number"
               min={5}
               max={60}
               value={state.longBreakMinutes}
-              onChange={(e) => {
-                const v = Math.min(60, Math.max(5, Number(e.target.value) || 15));
+              ariaLabel="Long break duration in minutes"
+              onChange={(v) =>
                 setState((prev) => ({
                   ...prev,
                   longBreakMinutes: v,
@@ -550,9 +621,8 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
                     prev.mode === 'long-break' && !prev.isRunning
                       ? v * 60
                       : prev.remainingSeconds,
-                }));
-              }}
-              className="glass-input w-full rounded-xl px-2.5 py-2 font-mono text-xs text-[#F4F5FC]"
+                }))
+              }
             />
           </div>
         </div>
