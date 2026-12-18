@@ -6,7 +6,7 @@ import {
   sortSessionsNewestFirst,
 } from '../services/storage';
 import { createSampleSessions } from '../utils/studyStats';
-import type { ConfidenceRating, StudySession } from '../types/study';
+import type { ConfidenceRating, StudyAttachment, StudySession } from '../types/study';
 
 export interface SessionInput {
   date: string;
@@ -14,6 +14,7 @@ export interface SessionInput {
   durationMinutes: number;
   confidence: ConfidenceRating;
   notes?: string;
+  attachments?: StudyAttachment[];
 }
 
 /**
@@ -42,6 +43,7 @@ export function useStudySessions() {
         durationMinutes: Math.round(input.durationMinutes),
         confidence: input.confidence,
         notes: input.notes?.trim() || undefined,
+        attachments: input.attachments && input.attachments.length > 0 ? input.attachments : undefined,
         isSample: false,
         createdAt: now,
         updatedAt: now,
@@ -64,6 +66,7 @@ export function useStudySessions() {
               durationMinutes: Math.round(input.durationMinutes),
               confidence: input.confidence,
               notes: input.notes?.trim() || undefined,
+              attachments: input.attachments && input.attachments.length > 0 ? input.attachments : undefined,
               isSample: false,
               updatedAt: now,
             }

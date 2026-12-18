@@ -1,5 +1,19 @@
 import React, { useState } from 'react';
-import { Check, Plus } from 'lucide-react';
+import {
+  Atom,
+  BookOpen,
+  Brain,
+  Calculator,
+  Check,
+  Cpu,
+  Dna,
+  FlaskConical,
+  Landmark,
+  Languages,
+  Plus,
+  Sparkles,
+  TrendingUp,
+} from 'lucide-react';
 
 const PRESET_SUBJECTS = [
   'Mathematics',
@@ -13,6 +27,21 @@ const PRESET_SUBJECTS = [
   'Psychology',
   'Languages',
 ];
+
+export function getSubjectIcon(subject: string) {
+  const lower = subject.toLowerCase();
+  if (lower.includes('math')) return Calculator;
+  if (lower.includes('computer') || lower.includes('code')) return Cpu;
+  if (lower.includes('phys')) return Atom;
+  if (lower.includes('bio')) return Dna;
+  if (lower.includes('chem')) return FlaskConical;
+  if (lower.includes('lit') || lower.includes('eng')) return BookOpen;
+  if (lower.includes('hist')) return Landmark;
+  if (lower.includes('econ')) return TrendingUp;
+  if (lower.includes('psych')) return Brain;
+  if (lower.includes('lang')) return Languages;
+  return Sparkles;
+}
 
 interface SubjectSelectorProps {
   selected: string[];
@@ -71,26 +100,34 @@ export const SubjectSelector: React.FC<SubjectSelectorProps> = ({
       </div>
 
       <div
-        className="flex flex-wrap gap-2"
+        className="grid grid-cols-2 gap-2 sm:grid-cols-3"
         role="group"
         aria-label="Select study subjects"
       >
         {availableSubjects.map((subject) => {
           const isSelected = selected.includes(subject);
+          const Icon = getSubjectIcon(subject);
           return (
             <button
               key={subject}
               type="button"
               aria-pressed={isSelected}
               onClick={() => toggleSubject(subject)}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8878F5] sm:text-[13px] ${
+              className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8878F5] ${
                 isSelected
                   ? 'glass-chip-active text-[#F4F5FC]'
                   : 'glass-chip text-[#A6AEC0] hover:text-[#F4F5FC]'
               }`}
             >
-              {isSelected && <Check className="h-3.5 w-3.5 text-[#77A8FF]" />}
-              <span>{subject}</span>
+              <span className="flex min-w-0 items-center gap-2">
+                <Icon
+                  className={`h-3.5 w-3.5 shrink-0 ${
+                    isSelected ? 'text-[#77A8FF]' : 'text-[#A6AEC0]'
+                  }`}
+                />
+                <span className="truncate">{subject}</span>
+              </span>
+              {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-[#77A8FF]" />}
             </button>
           );
         })}

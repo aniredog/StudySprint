@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Calendar, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { Calendar, ChevronDown, ChevronUp, ExternalLink, FileText, Link2, Paperclip, Pencil, Plus, Search, StickyNote, Trash2, Video } from 'lucide-react';
 import { GlassSurface } from '../glass/GlassSurface';
 import { GlassButton } from '../glass/GlassButton';
 import {
@@ -36,6 +36,7 @@ export const SessionHistory: React.FC<SessionHistoryProps> = ({
     useState<ConfidenceFilter>('all');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const filterSubjects = useMemo(() => {
     const set = new Set(subjects);
@@ -238,61 +239,139 @@ export const SessionHistory: React.FC<SessionHistoryProps> = ({
         </div>
       ) : (
         <ul className="mt-5 space-y-2.5" aria-label="Study session entries">
-          {filteredSessions.map((session) => (
-            <li
-              key={session.id}
-              className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-[#080A12]/45 p-4 transition-colors hover:border-white/20 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div className="min-w-0 space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-lg border border-[#8878F5]/35 bg-[#8878F5]/14 px-2.5 py-0.5 text-xs font-medium text-[#F4F5FC]">
-                    {session.subject}
-                  </span>
-                  <span className="inline-flex items-center gap-1 font-mono text-xs text-[#A6AEC0]">
-                    <Calendar className="h-3 w-3 text-[#77A8FF]" />
-                    {session.date}
-                  </span>
-                  <span className="font-mono text-xs font-medium text-[#F4F5FC]">
-                    {formatMinutesToHoursAndMinutes(session.durationMinutes)}
-                  </span>
-                  <span className="rounded-md border border-[#77A8FF]/30 bg-[#77A8FF]/10 px-2 py-0.5 font-mono text-[11px] text-[#9FC4FF]">
-                    Confidence {session.confidence}/5
-                  </span>
-                  {session.isSample && (
-                    <span className="rounded-md border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-amber-200">
-                      Sample
-                    </span>
-                  )}
-                </div>
-                {session.notes && (
-                  <p className="truncate text-xs text-[#A6AEC0]">
-                    {session.notes}
-                  </p>
-                )}
-              </div>
+          {filteredSessions.map((session) => {
+            const hasAttachments = (session.attachments?.length ?? 0) > 0;
+            const isExpanded = expandedId === session.id;
+            return (
+              <li
+                key={session.id}
+                className="rounded-2xl border border-white/10 bg-[#080A12]/45 p-4 transition-colors hover:border-white/20"
+              >
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-lg border border-[#8878F5]/35 bg-[#8878F5]/14 px-2.5 py-0.5 text-xs font-medium text-[#F4F5FC]">
+                        {session.subject}
+                      </span>
+                      <span className="inline-flex items-center gap-1 font-mono text-xs text-[#A6AEC0]">
+                        <Calendar className="h-3 w-3 text-[#77A8FF]" />
+                        {session.date}
+                      </span>
+                      <span className="font-mono text-xs font-medium text-[#F4F5FC]">
+                        {formatMinutesToHoursAndMinutes(session.durationMinutes)}
+                      </span>
+                      <span className="rounded-md border border-[#77A8FF]/30 bg-[#77A8FF]/10 px-2 py-0.5 font-mono text-[11px] text-[#9FC4FF]">
+                        Confidence {session.confidence}/5
+                      </span>
+                      {hasAttachments && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedId((prev) =>
+                              prev === session.id ? null : session.id
+                            )
+                          }
+                          aria-expanded={isExpanded}
+                          className="inline-flex items-center gap-1 rounded-md border border-white/15 bg-white/[0.06] px-2 py-0.5 text-[11px] text-[#F4F5FC] hover:border-white/25"
+                        >
+                          <Paperclip className="h-3 w-3 text-[#77A8FF]" />
+                          <span>{session.attachments?.length}</span>
+                          {isExpanded ? (
+                            <ChevronUp className="h-3 w-3" />
+                          ) : (
+                            <ChevronDown className="h-3 w-3" />
+                          )}
+                        </button>
+                      )}
+                      {session.isSample && (
+                        <span className="rounded-md border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-amber-200">
+                          Sample
+                        </span>
+                      )}
+                    </div>
+                    {session.notes && (
+                      <p className="truncate text-xs text-[#A6AEC0]">
+                        {session.notes}
+                      </p>
+                    )}
+                  </div>
 
-              <div className="flex shrink-0 items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => onEditSession(session)}
-                  aria-label={`Edit ${session.subject} session on ${session.date}`}
-                  className="glass-button-secondary inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-[#F4F5FC]"
-                >
-                  <Pencil className="h-3.5 w-3.5 text-[#77A8FF]" />
-                  <span>Edit</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onDeleteSession(session.id)}
-                  aria-label={`Delete ${session.subject} session on ${session.date}`}
-                  className="glass-button-secondary inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-rose-300 hover:border-rose-400/40"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  <span>Delete</span>
-                </button>
-              </div>
-            </li>
-          ))}
+                  <div className="flex shrink-0 items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onEditSession(session)}
+                      aria-label={`Edit ${session.subject} session on ${session.date}`}
+                      className="glass-button-secondary inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-[#F4F5FC]"
+                    >
+                      <Pencil className="h-3.5 w-3.5 text-[#77A8FF]" />
+                      <span>Edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onDeleteSession(session.id)}
+                      aria-label={`Delete ${session.subject} session on ${session.date}`}
+                      className="glass-button-secondary inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-rose-300 hover:border-rose-400/40"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>Delete</span>
+                    </button>
+                  </div>
+                </div>
+
+                {isExpanded && session.attachments && (
+                  <div className="mt-3 grid grid-cols-1 gap-2 border-t border-white/10 pt-3 sm:grid-cols-2">
+                    {session.attachments.map((att) => (
+                      <div
+                        key={att.id}
+                        className="flex items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] p-2.5 text-xs"
+                      >
+                        {att.type === 'image' ? (
+                          <img
+                            src={att.urlOrData}
+                            alt={att.name}
+                            className="h-12 w-12 shrink-0 rounded-lg object-cover border border-white/10"
+                          />
+                        ) : (
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.06]">
+                            {att.type === 'pdf' && <FileText className="h-4 w-4 text-[#8878F5]" />}
+                            {att.type === 'video' && <Video className="h-4 w-4 text-rose-300" />}
+                            {att.type === 'link' && <Link2 className="h-4 w-4 text-[#77A8FF]" />}
+                            {att.type === 'note' && <StickyNote className="h-4 w-4 text-amber-300" />}
+                          </span>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-medium text-[#F4F5FC]">{att.name}</p>
+                          {att.type === 'note' && (
+                            <p className="mt-0.5 text-[#A6AEC0] break-words">{att.urlOrData}</p>
+                          )}
+                          {(att.type === 'link' || att.type === 'video') && (
+                            <a
+                              href={att.urlOrData}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="mt-0.5 inline-flex items-center gap-1 text-[#77A8FF] hover:underline"
+                            >
+                              Open resource
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          )}
+                          {att.type === 'pdf' && (
+                            <a
+                              href={att.urlOrData}
+                              download={att.name}
+                              className="mt-0.5 inline-flex items-center gap-1 text-[#9E92FA] hover:underline"
+                            >
+                              Download PDF
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </GlassSurface>

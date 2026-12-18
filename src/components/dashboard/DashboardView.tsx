@@ -1,17 +1,34 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  Columns2,
+  Eye,
+  EyeOff,
+  Flame,
+  GripVertical,
+  LayoutGrid,
   LogOut,
   Plus,
+  RotateCcw,
   SlidersHorizontal,
   Sparkles,
+  Target,
   Timer,
 } from 'lucide-react';
 import { StudySprintLogo } from '../branding/StudySprintLogo';
 import { GlassSurface } from '../glass/GlassSurface';
 import { GlassButton } from '../glass/GlassButton';
 import { ConfirmDialog } from '../glass/ConfirmDialog';
-import { ToastMessage, ToastNotification } from '../glass/ToastNotification';
+import { AvatarGraphic } from '../onboarding/AvatarPicker';
+import { NotificationCenter, ToastEntry } from '../notifications/NotificationCenter';
+import { FocusTimerView } from '../timer/FocusTimerView';
+import { SubjectIntelligence } from './SubjectIntelligence';
+import { ResourcesView } from './ResourcesView';
+import { MotivationPanel } from './MotivationPanel';
+import { SettingsView } from '../settings/SettingsView';
 import { DashboardMetrics } from './DashboardMetrics';
 import { SubjectChart } from './SubjectChart';
 import { SmartAlerts } from './SmartAlerts';
@@ -22,9 +39,14 @@ import { DashboardSection, GlassSidebar } from './GlassSidebar';
 import { SessionHistory } from '../sessions/SessionHistory';
 import { SessionModal } from '../sessions/SessionModal';
 import { PreferencesModal } from './PreferencesModal';
-import { FocusTimerModal } from './FocusTimerModal';
+import {
+  getPresetLayout,
+  loadDashboardLayout,
+  persistDashboardLayout,
+} from '../../services/storage';
 import {
   diffDaysBetween,
+  formatMinutesToHoursAndMinutes,
   generateSmartAlerts,
   getLast7DaysMinutes,
   getStudyStreak,
@@ -34,7 +56,13 @@ import {
   getWeeklyGoalProgress,
   toLocalDateString,
 } from '../../utils/studyStats';
-import type { StudentPreferences, StudySession } from '../../types/study';
+import type {
+  DashboardLayoutConfig,
+  DashboardPreset,
+  StudentPreferences,
+  StudySession,
+  WidgetId,
+} from '../../types/study';
 import type { SessionInput } from '../../hooks/useStudySessions';
 
 interface DashboardViewProps {
@@ -54,6 +82,7 @@ interface DashboardViewProps {
     weeklyHoursGoal: number | null;
     skipIntroOnReturn: boolean;
   }) => void;
+  onUpdatePreferences: (partial: Partial<StudentPreferences>) => void;
   onResetAll: () => void;
   onBackToEntry: () => void;
   onReplayIntro: () => void;
@@ -71,6 +100,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onEnterDemo,
   onExitDemo,
   onSavePreferences,
+  onUpdatePreferences,
   onResetAll,
   onBackToEntry,
   onReplayIntro,
@@ -81,43 +111,53 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [editingSession, setEditingSession] = useState<StudySession | null>(null);
   const [defaultSubject, setDefaultSubject] = useState<string | null>(null);
   const [prefsModalOpen, setPrefsModalOpen] = useState(false);
-  const [focusTimerOpen, setFocusTimerOpen] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
-  const [toast, setToast] = useState<ToastMessage | null>(null);
-  const toastTimerRef = useRef<number | null>(null);
+
+  // Customizable Dashboard Layout state
+  const [layout, setLayout] = useState<DashboardLayoutConfig>(() =>
+    loadDashboardLayout()
+  );
+  const [isEditingLayout, setIsEditingLayout] = useState(false);
+  const [draggedWidgetId, setDraggedWidgetId] = useState<WidgetId | null>(null);
+
+  // Notification Center state
+  const [toasts, setToasts] = useState<ToastEntry[]>([]);
+  const [toastHistory, setToastHistory] = useState<ToastEntry[]>([]);
+  const [dismissedAlertIds, setDismissedAlertIds] = useState<string[]>([]);
+  const [snoozedAlerts, setSnoozedAlerts] = useState<Record<string, number>>({});
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const toastTimersRef = useRef<Record<string, number>>({});
 
   const showToast = useCallback(
     (text: string, tone: 'success' | 'info' = 'success') => {
-      if (toastTimerRef.current !== null) {
-        window.clearTimeout(toastTimerRef.current);
-      }
-      setToast({ id: String(Date.now()), text, tone });
-      toastTimerRef.current = window.setTimeout(() => {
-        setToast(null);
-        toastTimerRef.current = null;
-      }, 3200);
+      const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const entry: ToastEntry = {
+        id,
+        text,
+        tone,
+        timestamp: new Date().toISOString(),
+      };
+      setToasts((prev) => [entry, ...prev].slice(0, 3));
+      setToastHistory((prev) => [entry, ...prev].slice(0, 20));
+      toastTimersRef.current[id] = window.setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+        delete toastTimersRef.current[id];
+      }, 3600);
     },
     []
   );
 
   useEffect(() => {
+    const timers = toastTimersRef.current;
     return () => {
-      if (toastTimerRef.current !== null) {
-        window.clearTimeout(toastTimerRef.current);
-      }
+      Object.values(timers).forEach((timerId) => window.clearTimeout(timerId));
     };
   }, []);
 
   const todayStr = toLocalDateString();
-
   const todayMinutes = useMemo(() => getTodayMinutes(sessions), [sessions]);
-
-  const last7DaysMinutes = useMemo(
-    () => getLast7DaysMinutes(sessions),
-    [sessions]
-  );
-
+  const last7DaysMinutes = useMemo(() => getLast7DaysMinutes(sessions), [sessions]);
   const last7DaysSessionCount = useMemo(
     () =>
       sessions.filter((s) => {
@@ -126,25 +166,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       }).length,
     [sessions, todayStr]
   );
-
   const studyStreak = useMemo(() => getStudyStreak(sessions), [sessions]);
-
   const weeklyGoal = useMemo(
     () => getWeeklyGoalProgress(sessions, preferences.weeklyHoursGoal),
     [sessions, preferences.weeklyHoursGoal]
   );
-
   const breakdown = useMemo(
     () => getSubjectBreakdown(sessions, preferences.subjects),
     [sessions, preferences.subjects]
   );
-
   const weakestSubject = useMemo(
     () => getWeakestSubject(sessions, preferences.subjects),
     [sessions, preferences.subjects]
   );
-
-  const alerts = useMemo(
+  const rawAlerts = useMemo(
     () =>
       generateSmartAlerts(
         sessions,
@@ -153,6 +188,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       ),
     [sessions, preferences.subjects, preferences.weeklyHoursGoal]
   );
+
+  const activeAlerts = useMemo(() => {
+    return rawAlerts.filter((a) => {
+      if (dismissedAlertIds.includes(a.id)) return false;
+      const snoozeUntil = snoozedAlerts[a.id];
+      if (snoozeUntil && snoozeUntil > nowMs) return false;
+      return true;
+    });
+  }, [rawAlerts, dismissedAlertIds, snoozedAlerts, nowMs]);
 
   const openAddModal = (subjectOverride?: string) => {
     setEditingSession(null);
@@ -176,6 +220,244 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     }
   };
 
+  const updateLayoutState = (next: DashboardLayoutConfig, persist = true) => {
+    setLayout(next);
+    if (persist) persistDashboardLayout(next);
+  };
+
+  const moveWidget = (id: WidgetId, direction: -1 | 1) => {
+    const idx = layout.widgets.findIndex((w) => w.id === id);
+    const targetIdx = idx + direction;
+    if (idx < 0 || targetIdx < 0 || targetIdx >= layout.widgets.length) return;
+    const copy = [...layout.widgets];
+    const [item] = copy.splice(idx, 1);
+    copy.splice(targetIdx, 0, item);
+    updateLayoutState({ ...layout, widgets: copy }, false);
+  };
+
+  const reorderWidgetByDrop = (targetId: WidgetId) => {
+    if (!draggedWidgetId || draggedWidgetId === targetId) return;
+    const fromIdx = layout.widgets.findIndex((w) => w.id === draggedWidgetId);
+    const toIdx = layout.widgets.findIndex((w) => w.id === targetId);
+    if (fromIdx < 0 || toIdx < 0) return;
+    const copy = [...layout.widgets];
+    const [item] = copy.splice(fromIdx, 1);
+    copy.splice(toIdx, 0, item);
+    updateLayoutState({ ...layout, widgets: copy }, false);
+    setDraggedWidgetId(null);
+  };
+
+  const toggleWidgetVisibility = (id: WidgetId) => {
+    updateLayoutState(
+      {
+        ...layout,
+        widgets: layout.widgets.map((w) =>
+          w.id === id ? { ...w, visible: !w.visible } : w
+        ),
+      },
+      false
+    );
+  };
+
+  const toggleWidgetSpan = (id: WidgetId) => {
+    updateLayoutState(
+      {
+        ...layout,
+        widgets: layout.widgets.map((w) =>
+          w.id === id ? { ...w, span: w.span === 2 ? 1 : 2 } : w
+        ),
+      },
+      false
+    );
+  };
+
+  const handleSelectPreset = (preset: DashboardPreset) => {
+    const next = getPresetLayout(preset);
+    updateLayoutState(next, true);
+    showToast(`Applied ${preset} dashboard layout.`);
+  };
+
+  const logoVariant = preferences.theme === 'light' ? 'light' : 'dark';
+
+  const renderWidgetBody = (id: WidgetId) => {
+    switch (id) {
+      case 'overview':
+        return (
+          <div className="space-y-4">
+            <SmartAlerts alerts={activeAlerts} />
+            <DashboardMetrics
+              todayMinutes={todayMinutes}
+              last7DaysMinutes={last7DaysMinutes}
+              last7DaysSessionCount={last7DaysSessionCount}
+              studyStreak={studyStreak}
+              weeklyGoal={weeklyGoal}
+              weakestSubject={weakestSubject}
+              reducedMotion={reducedMotion}
+              onConfigureGoal={() => setActiveSection('goals')}
+            />
+          </div>
+        );
+      case 'today':
+        return (
+          <GlassSurface variant="panel" accent="violet" className="h-full p-5">
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#A6AEC0]">
+              Today&apos;s Focus
+            </p>
+            <p className="mt-2 font-display text-2xl font-semibold text-[#F4F5FC]">
+              {formatMinutesToHoursAndMinutes(todayMinutes)}
+            </p>
+            <p className="mt-1 text-xs text-[#A6AEC0]">
+              Logged today across your study blocks.
+            </p>
+          </GlassSurface>
+        );
+      case 'weekly-goal':
+        return (
+          <GlassSurface variant="panel" accent="blue" className="h-full p-5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#A6AEC0]">
+                Weekly Target
+              </p>
+              <Target className="h-4 w-4 text-[#77A8FF]" />
+            </div>
+            {weeklyGoal.isConfigured && weeklyGoal.targetHours !== null ? (
+              <>
+                <p className="mt-2 font-display text-2xl font-semibold text-[#F4F5FC]">
+                  {weeklyGoal.percentComplete}%
+                </p>
+                <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#8878F5] to-[#77A8FF]"
+                    style={{ width: `${weeklyGoal.percentComplete}%` }}
+                  />
+                </div>
+                <p className="mt-2 text-xs text-[#A6AEC0]">
+                  {weeklyGoal.isCompleted
+                    ? `${weeklyGoal.targetHours}h target completed!`
+                    : `${formatMinutesToHoursAndMinutes(weeklyGoal.remainingMinutes)} left of ${weeklyGoal.targetHours}h`}
+                </p>
+              </>
+            ) : (
+              <div className="mt-2 space-y-2">
+                <p className="text-xs text-[#A6AEC0]">No weekly target set yet.</p>
+                <GlassButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setActiveSection('goals')}
+                >
+                  Set Goal
+                </GlassButton>
+              </div>
+            )}
+          </GlassSurface>
+        );
+      case 'streak':
+        return (
+          <GlassSurface variant="panel" accent="violet" className="h-full p-5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#A6AEC0]">
+                Study Streak
+              </p>
+              <Flame className="h-4 w-4 text-amber-300" />
+            </div>
+            <p className="mt-2 font-display text-2xl font-semibold text-[#F4F5FC]">
+              {studyStreak} {studyStreak === 1 ? 'day' : 'days'}
+            </p>
+            <p className="mt-1 text-xs text-[#A6AEC0]">
+              Consecutive days with a recorded session.
+            </p>
+          </GlassSurface>
+        );
+      case 'focus-timer':
+        return (
+          <GlassSurface variant="panel" accent="blue" className="flex h-full flex-col justify-between p-5">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#A6AEC0]">
+                  Focus Timer 2.0
+                </p>
+                <Timer className="h-4 w-4 text-[#77A8FF]" />
+              </div>
+              <p className="mt-2 text-sm font-semibold text-[#F4F5FC]">
+                Start a timed Pomodoro or deep sprint
+              </p>
+              <p className="mt-1 text-xs text-[#A6AEC0]">
+                Persists across reloads &amp; logs completed sprints automatically.
+              </p>
+            </div>
+            <div className="mt-3">
+              <GlassButton
+                variant="blue"
+                size="sm"
+                onClick={() => setActiveSection('timer')}
+              >
+                <Timer className="h-3.5 w-3.5" />
+                <span>Open Focus Timer</span>
+              </GlassButton>
+            </div>
+          </GlassSurface>
+        );
+      case 'subject-breakdown':
+        return (
+          <SubjectChart
+            breakdown={breakdown}
+            hasAnySessions={sessions.length > 0}
+            reducedMotion={reducedMotion}
+            onLogSession={() => openAddModal()}
+            onLoadSampleData={onEnterDemo}
+          />
+        );
+      case 'motivation':
+        return (
+          <MotivationPanel
+            todayMinutes={todayMinutes}
+            last7DaysMinutes={last7DaysMinutes}
+            streakDays={studyStreak}
+            totalSessions={sessions.length}
+            goalCompleted={weeklyGoal.isCompleted}
+            reducedMotion={reducedMotion}
+          />
+        );
+      case 'recent-sessions':
+        return (
+          <SessionHistory
+            sessions={sessions}
+            subjects={preferences.subjects}
+            reducedMotion={reducedMotion}
+            onAddSession={() => openAddModal()}
+            onEditSession={openEditModal}
+            onDeleteSession={(id) => setPendingDeleteId(id)}
+          />
+        );
+      case 'insights':
+        return sessions.length > 0 ? (
+          <NeglectedSubjects
+            sessions={sessions}
+            trackedSubjects={preferences.subjects}
+            reducedMotion={reducedMotion}
+            onQuickLogSubject={(subj) => openAddModal(subj)}
+          />
+        ) : (
+          <GlassSurface variant="panel" className="p-5">
+            <p className="text-sm font-medium text-[#F4F5FC]">Smart Insights</p>
+            <p className="mt-1 text-xs text-[#A6AEC0]">
+              Log your first session to unlock neglected-subject detection and confidence insights.
+            </p>
+          </GlassSurface>
+        );
+      case 'resources':
+        return (
+          <ResourcesView
+            subjects={preferences.subjects}
+            reducedMotion={reducedMotion}
+            onNotify={(msg) => showToast(msg, 'info')}
+          />
+        );
+      default:
+        return null;
+    }
+  };
+
   return (
     <motion.div
       className="relative z-20 min-h-screen w-full px-4 py-6 sm:px-6 lg:px-8"
@@ -184,9 +466,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
       transition={{ duration: reducedMotion ? 0.15 : 0.45, ease: [0.22, 1, 0.36, 1] }}
     >
-      <div className="mx-auto flex max-w-[1260px] flex-col gap-6 lg:flex-row lg:items-start">
+      <div className="mx-auto flex max-w-[1280px] flex-col gap-6 lg:flex-row lg:items-start">
         <GlassSidebar
           activeSection={activeSection}
+          displayName={preferences.displayName}
+          avatarId={preferences.avatarId}
+          customAvatarDataUrl={preferences.customAvatarDataUrl}
+          logoVariant={logoVariant}
           onSelectSection={setActiveSection}
           onOpenPreferences={() => setPrefsModalOpen(true)}
           onBackToEntry={onBackToEntry}
@@ -199,8 +485,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <div className="lg:hidden">
-                    <StudySprintLogo size={28} activated />
+                    <StudySprintLogo size={28} activated variant={logoVariant} />
                   </div>
+                  <AvatarGraphic
+                    avatarId={preferences.avatarId}
+                    customAvatarDataUrl={preferences.customAvatarDataUrl}
+                    size={36}
+                    className="hidden sm:inline-flex"
+                  />
                   <div>
                     <h1 className="font-display text-base font-semibold tracking-tight text-[#F4F5FC] sm:text-lg">
                       {isDemoMode
@@ -227,15 +519,41 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <GlassButton
                     variant="secondary"
                     size="sm"
-                    onClick={() => setFocusTimerOpen(true)}
+                    onClick={() => setActiveSection('timer')}
                   >
                     <Timer className="h-3.5 w-3.5 text-[#77A8FF]" />
                     <span>Focus Timer</span>
                   </GlassButton>
+                  {activeSection === 'overview' && (
+                    <GlassButton
+                      variant={isEditingLayout ? 'blue' : 'secondary'}
+                      size="sm"
+                      onClick={() => {
+                        if (isEditingLayout) {
+                          persistDashboardLayout(layout);
+                          showToast('Dashboard layout saved.');
+                        }
+                        setIsEditingLayout((prev) => !prev);
+                      }}
+                    >
+                      {isEditingLayout ? (
+                        <>
+                          <Check className="h-3.5 w-3.5" />
+                          <span>Save Layout</span>
+                        </>
+                      ) : (
+                        <>
+                          <LayoutGrid className="h-3.5 w-3.5 text-[#9E92FA]" />
+                          <span>Edit Layout</span>
+                        </>
+                      )}
+                    </GlassButton>
+                  )}
                   <GlassButton
                     variant="secondary"
                     size="sm"
                     onClick={() => setPrefsModalOpen(true)}
+                    aria-label="Open study preferences"
                     className="lg:hidden"
                   >
                     <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -288,45 +606,178 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 animate={{ opacity: 1, y: 0 }}
                 exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
                 transition={{ duration: reducedMotion ? 0.1 : 0.24 }}
-                className="space-y-6"
+                className="space-y-5"
               >
-                <SmartAlerts alerts={alerts} />
+                {/* Edit Layout Toolbar */}
+                {isEditingLayout && (
+                  <GlassSurface variant="panel" accent="blue" className="p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <p className="text-xs font-semibold text-[#F4F5FC]">
+                          Customize Dashboard Grid
+                        </p>
+                        <p className="text-[11px] text-[#A6AEC0]">
+                          Drag widgets or use arrows to reorder, resize column span, or hide/restore panels.
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {(['balanced', 'focus', 'analytics'] as DashboardPreset[]).map(
+                          (preset) => (
+                            <button
+                              key={preset}
+                              type="button"
+                              onClick={() => handleSelectPreset(preset)}
+                              className={`rounded-lg px-2.5 py-1 text-xs capitalize ${
+                                layout.preset === preset
+                                  ? 'glass-chip-active text-[#F4F5FC]'
+                                  : 'glass-chip text-[#A6AEC0]'
+                              }`}
+                            >
+                              {preset}
+                            </button>
+                          )
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const reset = getPresetLayout('balanced');
+                            updateLayoutState(reset, true);
+                            showToast('Dashboard layout reset to default.');
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.05] px-2.5 py-1 text-xs text-[#F4F5FC] hover:bg-white/10"
+                        >
+                          <RotateCcw className="h-3 w-3" />
+                          <span>Reset</span>
+                        </button>
+                      </div>
+                    </div>
 
-                <DashboardMetrics
-                  todayMinutes={todayMinutes}
-                  last7DaysMinutes={last7DaysMinutes}
-                  last7DaysSessionCount={last7DaysSessionCount}
-                  studyStreak={studyStreak}
-                  weeklyGoal={weeklyGoal}
-                  weakestSubject={weakestSubject}
-                  reducedMotion={reducedMotion}
-                  onConfigureGoal={() => setActiveSection('goals')}
-                />
-
-                <SubjectChart
-                  breakdown={breakdown}
-                  hasAnySessions={sessions.length > 0}
-                  reducedMotion={reducedMotion}
-                  onLogSession={() => openAddModal()}
-                  onLoadSampleData={onEnterDemo}
-                />
-
-                {sessions.length > 0 && (
-                  <NeglectedSubjects
-                    sessions={sessions}
-                    trackedSubjects={preferences.subjects}
-                    reducedMotion={reducedMotion}
-                    onQuickLogSubject={(subj) => openAddModal(subj)}
-                  />
+                    {/* Hidden widgets restore bar */}
+                    {layout.widgets.some((w) => !w.visible) && (
+                      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
+                        <span className="text-[11px] text-[#A6AEC0]">Hidden widgets:</span>
+                        {layout.widgets
+                          .filter((w) => !w.visible)
+                          .map((w) => (
+                            <button
+                              key={w.id}
+                              type="button"
+                              onClick={() => toggleWidgetVisibility(w.id)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#77A8FF]/30 bg-[#77A8FF]/10 px-2.5 py-1 text-[11px] text-[#9FC4FF] hover:bg-[#77A8FF]/20"
+                            >
+                              <Eye className="h-3 w-3" />
+                              <span>Restore {w.label}</span>
+                            </button>
+                          ))}
+                      </div>
+                    )}
+                  </GlassSurface>
                 )}
 
-                <SessionHistory
-                  sessions={sessions}
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                  {layout.widgets
+                    .filter((w) => w.visible)
+                    .map((widget) => (
+                      <div
+                        key={widget.id}
+                        draggable={isEditingLayout}
+                        onDragStart={() => setDraggedWidgetId(widget.id)}
+                        onDragOver={(e) => {
+                          if (isEditingLayout) e.preventDefault();
+                        }}
+                        onDrop={() => reorderWidgetByDrop(widget.id)}
+                        className={`${
+                          widget.span === 2 ? 'lg:col-span-2' : 'lg:col-span-1'
+                        } ${
+                          isEditingLayout
+                            ? 'rounded-2xl ring-1 ring-dashed ring-[#77A8FF]/45 p-1 transition-all'
+                            : ''
+                        }`}
+                      >
+                        {isEditingLayout && (
+                          <div className="mb-1.5 flex items-center justify-between gap-2 rounded-xl bg-white/[0.06] px-3 py-1.5 text-xs">
+                            <span className="inline-flex items-center gap-1.5 font-medium text-[#F4F5FC]">
+                              <GripVertical className="h-3.5 w-3.5 cursor-grab text-[#77A8FF]" />
+                              {widget.label}
+                            </span>
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => moveWidget(widget.id, -1)}
+                                aria-label={`Move ${widget.label} up`}
+                                className="rounded p-1 text-[#A6AEC0] hover:bg-white/10 hover:text-[#F4F5FC]"
+                              >
+                                <ArrowUp className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => moveWidget(widget.id, 1)}
+                                aria-label={`Move ${widget.label} down`}
+                                className="rounded p-1 text-[#A6AEC0] hover:bg-white/10 hover:text-[#F4F5FC]"
+                              >
+                                <ArrowDown className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => toggleWidgetSpan(widget.id)}
+                                aria-label={`Resize ${widget.label} width`}
+                                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-[#A6AEC0] hover:bg-white/10 hover:text-[#F4F5FC]"
+                              >
+                                <Columns2 className="h-3 w-3" />
+                                <span>{widget.span === 2 ? 'Full' : 'Half'}</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => toggleWidgetVisibility(widget.id)}
+                                aria-label={`Hide ${widget.label}`}
+                                className="rounded p-1 text-[#A6AEC0] hover:bg-white/10 hover:text-rose-300"
+                              >
+                                <EyeOff className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                        {renderWidgetBody(widget.id)}
+                      </div>
+                    ))}
+                </div>
+              </motion.div>
+            )}
+
+            {activeSection === 'timer' && (
+              <motion.div
+                key="section-timer"
+                initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                transition={{ duration: reducedMotion ? 0.1 : 0.24 }}
+              >
+                <FocusTimerView
                   subjects={preferences.subjects}
                   reducedMotion={reducedMotion}
-                  onAddSession={() => openAddModal()}
-                  onEditSession={openEditModal}
-                  onDeleteSession={(id) => setPendingDeleteId(id)}
+                  onLogCompleted={(input) => {
+                    onAddSession(input);
+                    showToast(`Logged ${input.durationMinutes}m sprint for ${input.subject}.`);
+                  }}
+                  onNotify={(msg) => showToast(msg, 'info')}
+                />
+              </motion.div>
+            )}
+
+            {activeSection === 'subjects' && (
+              <motion.div
+                key="section-subjects"
+                initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                transition={{ duration: reducedMotion ? 0.1 : 0.24 }}
+              >
+                <SubjectIntelligence
+                  sessions={sessions}
+                  subjects={preferences.subjects}
+                  subjectGoals={preferences.subjectGoals}
+                  reducedMotion={reducedMotion}
+                  onLogSubject={(subj) => openAddModal(subj)}
                 />
               </motion.div>
             )}
@@ -389,7 +840,46 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     });
                     showToast(`Weekly goal updated to ${hours}h.`);
                   }}
+                  onUpdateSubjectGoals={(subjectGoals) => {
+                    onUpdatePreferences({ subjectGoals });
+                    showToast('Per-subject weekly targets saved.');
+                  }}
                   onQuickLogSubject={(subj) => openAddModal(subj)}
+                />
+              </motion.div>
+            )}
+
+            {activeSection === 'resources' && (
+              <motion.div
+                key="section-resources"
+                initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                transition={{ duration: reducedMotion ? 0.1 : 0.24 }}
+              >
+                <ResourcesView
+                  subjects={preferences.subjects}
+                  reducedMotion={reducedMotion}
+                  onNotify={(msg) => showToast(msg, 'info')}
+                />
+              </motion.div>
+            )}
+
+            {activeSection === 'settings' && (
+              <motion.div
+                key="section-settings"
+                initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                transition={{ duration: reducedMotion ? 0.1 : 0.24 }}
+              >
+                <SettingsView
+                  preferences={preferences}
+                  currentPreset={layout.preset}
+                  reducedMotion={reducedMotion}
+                  onUpdatePreferences={onUpdatePreferences}
+                  onSelectPreset={handleSelectPreset}
+                  onNotify={(msg) => showToast(msg, 'info')}
                 />
               </motion.div>
             )}
@@ -443,18 +933,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         }}
       />
 
-      {/* Sprint Focus Timer */}
-      <FocusTimerModal
-        isOpen={focusTimerOpen}
-        subjects={preferences.subjects}
-        reducedMotion={reducedMotion}
-        onClose={() => setFocusTimerOpen(false)}
-        onLogCompleted={(input) => {
-          onAddSession(input);
-          showToast(`Logged ${input.durationMinutes}m sprint for ${input.subject}.`);
-        }}
-      />
-
       {/* Delete Session Confirmation */}
       <ConfirmDialog
         isOpen={pendingDeleteId !== null}
@@ -486,10 +964,29 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         }}
       />
 
-      <ToastNotification
-        toast={toast}
+      <NotificationCenter
+        alerts={activeAlerts}
+        toasts={toasts}
+        history={toastHistory}
+        prefs={preferences.notificationPrefs}
         reducedMotion={reducedMotion}
-        onDismiss={() => setToast(null)}
+        onDismissToast={(id) =>
+          setToasts((prev) => prev.filter((t) => t.id !== id))
+        }
+        onDismissAlert={(id) =>
+          setDismissedAlertIds((prev) => (prev.includes(id) ? prev : [...prev, id]))
+        }
+        onSnoozeAlert={(id) => {
+          const now = Date.now();
+          setNowMs(now);
+          setSnoozedAlerts((prev) => ({ ...prev, [id]: now + 3600_000 }));
+          showToast('Alert snoozed for 1 hour.', 'info');
+        }}
+        onClearAll={() => {
+          setToasts([]);
+          setToastHistory([]);
+          setDismissedAlertIds(rawAlerts.map((a) => a.id));
+        }}
       />
     </motion.div>
   );

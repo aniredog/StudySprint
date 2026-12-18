@@ -9,16 +9,19 @@ export interface SpatialParallaxValues {
 }
 
 const SPRING_CONFIG = {
-  stiffness: 85,
+  stiffness: 78,
   damping: 22,
-  mass: 0.65,
+  mass: 0.7,
 };
 
 /**
  * Tracks pointer position using Framer Motion MotionValues + Springs
  * for 60-120fps GPU-friendly 3D parallax with zero React re-renders.
  */
-export function useSpatialParallax(enabled: boolean): SpatialParallaxValues {
+export function useSpatialParallax(
+  enabled: boolean,
+  intensity = 1
+): SpatialParallaxValues {
   const rawX = useMotionValue(0);
   const rawY = useMotionValue(0);
 
@@ -26,7 +29,7 @@ export function useSpatialParallax(enabled: boolean): SpatialParallaxValues {
   const smoothY = useSpring(rawY, SPRING_CONFIG);
 
   useEffect(() => {
-    if (!enabled || typeof window === 'undefined') {
+    if (!enabled || intensity <= 0 || typeof window === 'undefined') {
       rawX.set(0);
       rawY.set(0);
       return;
@@ -44,8 +47,8 @@ export function useSpatialParallax(enabled: boolean): SpatialParallaxValues {
     let nextY = 0;
 
     const handlePointerMove = (event: PointerEvent) => {
-      nextX = (event.clientX / window.innerWidth - 0.5) * 2;
-      nextY = (event.clientY / window.innerHeight - 0.5) * 2;
+      nextX = ((event.clientX / window.innerWidth - 0.5) * 2) * intensity;
+      nextY = ((event.clientY / window.innerHeight - 0.5) * 2) * intensity;
 
       if (rafId === null) {
         rafId = window.requestAnimationFrame(() => {
@@ -69,7 +72,7 @@ export function useSpatialParallax(enabled: boolean): SpatialParallaxValues {
       document.removeEventListener('mouseleave', handlePointerLeave);
       if (rafId !== null) window.cancelAnimationFrame(rafId);
     };
-  }, [enabled, rawX, rawY]);
+  }, [enabled, intensity, rawX, rawY]);
 
   return { smoothX, smoothY };
 }

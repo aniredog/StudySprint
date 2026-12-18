@@ -1,15 +1,86 @@
-import type { ConfidenceRating, StudentPreferences, StudySession } from '../types/study';
+import type {
+  ConfidenceRating,
+  DashboardLayoutConfig,
+  DashboardPreset,
+  StudentPreferences,
+  StudyResource,
+  StudySession,
+  TimerPersistedState,
+  WidgetConfig,
+} from '../types/study';
 
 const PREFERENCES_KEY = 'studysprint.preferences.v1';
 const SESSIONS_KEY = 'studysprint.sessions.v1';
 const INTRO_PREF_KEY = 'studysprint.intro.v1';
+const LAYOUT_KEY = 'studysprint.layout.v2';
+const RESOURCES_KEY = 'studysprint.resources.v2';
+const TIMER_KEY = 'studysprint.timer.v2';
+
+export const DEFAULT_WIDGETS: WidgetConfig[] = [
+  { id: 'overview', label: 'Study Overview & Alerts', visible: true, span: 2 },
+  { id: 'today', label: "Today's Progress", visible: true, span: 1 },
+  { id: 'weekly-goal', label: 'Weekly Goal', visible: true, span: 1 },
+  { id: 'streak', label: 'Study Streak', visible: true, span: 1 },
+  { id: 'focus-timer', label: 'Focus Timer Quick Launch', visible: true, span: 1 },
+  { id: 'subject-breakdown', label: 'Subject Breakdown', visible: true, span: 2 },
+  { id: 'recent-sessions', label: 'Recent Sessions', visible: true, span: 2 },
+  { id: 'motivation', label: 'Motivation & Milestones', visible: true, span: 1 },
+  { id: 'insights', label: 'Smart Insights', visible: true, span: 1 },
+  { id: 'resources', label: 'Pinned Study Resources', visible: true, span: 2 },
+];
+
+export function getPresetLayout(preset: DashboardPreset): DashboardLayoutConfig {
+  if (preset === 'focus') {
+    return {
+      preset,
+      widgets: DEFAULT_WIDGETS.map((w) => ({
+        ...w,
+        visible: ['today', 'weekly-goal', 'focus-timer', 'streak', 'motivation', 'recent-sessions'].includes(w.id),
+      })),
+    };
+  }
+  if (preset === 'analytics') {
+    return {
+      preset,
+      widgets: DEFAULT_WIDGETS.map((w) => ({
+        ...w,
+        visible: ['overview', 'weekly-goal', 'subject-breakdown', 'insights', 'recent-sessions'].includes(w.id),
+      })),
+    };
+  }
+  return { preset: 'balanced', widgets: DEFAULT_WIDGETS.map((w) => ({ ...w })) };
+}
 
 export const DEFAULT_PREFERENCES: StudentPreferences = {
   displayName: '',
+  avatarId: 'prism-violet',
+  customAvatarDataUrl: undefined,
   subjects: [],
   weeklyHoursGoal: null,
+  subjectGoals: {},
   onboardingCompleted: false,
   skipIntroOnReturn: false,
+  theme: 'midnight-space',
+  effects: {
+    bgIntensity: 0.85,
+    cloudMovement: true,
+    parallaxIntensity: 1,
+    glassTransparency: 1,
+    blurIntensity: 24,
+    animationIntensity: 'full',
+  },
+  accessibility: {
+    highContrast: false,
+    textScale: 'md',
+  },
+  notificationPrefs: {
+    position: 'top-right',
+    inactivityEnabled: true,
+    goalEnabled: true,
+    soundEnabled: true,
+    snoozedIds: {},
+    dismissedIds: [],
+  },
   updatedAt: '',
 };
 
@@ -18,20 +89,11 @@ function isValidDateString(value: unknown): value is string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const [y, m, d] = value.split('-').map(Number);
   const dt = new Date(y, m - 1, d);
-  return (
-    dt.getFullYear() === y &&
-    dt.getMonth() === m - 1 &&
-    dt.getDate() === d
-  );
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
 }
 
 function isValidConfidence(value: unknown): value is ConfidenceRating {
-  return (
-    typeof value === 'number' &&
-    Number.isInteger(value) &&
-    value >= 1 &&
-    value <= 5
-  );
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 5;
 }
 
 export function loadPreferences(): StudentPreferences {
@@ -64,11 +126,29 @@ export function loadPreferences(): StudentPreferences {
     if (introRaw === 'always') skipIntroOnReturn = false;
 
     return {
+      ...DEFAULT_PREFERENCES,
       displayName: typeof parsed.displayName === 'string' ? parsed.displayName.trim() : '',
+      avatarId: typeof parsed.avatarId === 'string' ? parsed.avatarId : DEFAULT_PREFERENCES.avatarId,
+      customAvatarDataUrl:
+        typeof parsed.customAvatarDataUrl === 'string' ? parsed.customAvatarDataUrl : undefined,
       subjects: Array.from(new Set(subjects)),
       weeklyHoursGoal,
+      subjectGoals:
+        parsed.subjectGoals && typeof parsed.subjectGoals === 'object'
+          ? parsed.subjectGoals
+          : {},
       onboardingCompleted: Boolean(parsed.onboardingCompleted) && subjects.length > 0,
       skipIntroOnReturn,
+      theme: parsed.theme ?? DEFAULT_PREFERENCES.theme,
+      effects: { ...DEFAULT_PREFERENCES.effects, ...(parsed.effects ?? {}) },
+      accessibility: {
+        ...DEFAULT_PREFERENCES.accessibility,
+        ...(parsed.accessibility ?? {}),
+      },
+      notificationPrefs: {
+        ...DEFAULT_PREFERENCES.notificationPrefs,
+        ...(parsed.notificationPrefs ?? {}),
+      },
       updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : '',
     };
   } catch {
@@ -92,6 +172,9 @@ export function clearPreferencesStorage(): void {
   try {
     window.localStorage.removeItem(PREFERENCES_KEY);
     window.localStorage.removeItem(INTRO_PREF_KEY);
+    window.localStorage.removeItem(LAYOUT_KEY);
+    window.localStorage.removeItem(RESOURCES_KEY);
+    window.localStorage.removeItem(TIMER_KEY);
   } catch {
     // Ignore storage errors
   }
@@ -128,6 +211,7 @@ export function loadSessions(): StudySession[] {
         subject: item.subject.trim(),
         durationMinutes: Math.round(item.durationMinutes),
         notes: typeof item.notes === 'string' ? item.notes.trim() : undefined,
+        attachments: Array.isArray(item.attachments) ? item.attachments : undefined,
         isSample: Boolean(item.isSample),
         createdAt: typeof item.createdAt === 'string' ? item.createdAt : new Date().toISOString(),
         updatedAt: typeof item.updatedAt === 'string' ? item.updatedAt : new Date().toISOString(),
@@ -158,8 +242,81 @@ export function clearSessionsStorage(): void {
 }
 
 export function sortSessionsNewestFirst(a: StudySession, b: StudySession): number {
-  if (a.date !== b.date) {
-    return b.date.localeCompare(a.date);
-  }
+  if (a.date !== b.date) return b.date.localeCompare(a.date);
   return b.createdAt.localeCompare(a.createdAt);
+}
+
+export function loadDashboardLayout(): DashboardLayoutConfig {
+  if (typeof window === 'undefined') return getPresetLayout('balanced');
+  try {
+    const raw = window.localStorage.getItem(LAYOUT_KEY);
+    if (!raw) return getPresetLayout('balanced');
+    const parsed = JSON.parse(raw) as Partial<DashboardLayoutConfig>;
+    if (!parsed || !Array.isArray(parsed.widgets)) return getPresetLayout('balanced');
+
+    const knownIds = new Set(DEFAULT_WIDGETS.map((w) => w.id));
+    const merged = parsed.widgets.filter((w) => knownIds.has(w.id));
+    DEFAULT_WIDGETS.forEach((def) => {
+      if (!merged.some((w) => w.id === def.id)) merged.push({ ...def });
+    });
+
+    return {
+      preset: parsed.preset ?? 'balanced',
+      widgets: merged,
+    };
+  } catch {
+    return getPresetLayout('balanced');
+  }
+}
+
+export function persistDashboardLayout(layout: DashboardLayoutConfig): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    window.localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function loadResources(): StudyResource[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(RESOURCES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function persistResources(resources: StudyResource[]): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    window.localStorage.setItem(RESOURCES_KEY, JSON.stringify(resources));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function loadTimerState(): TimerPersistedState | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(TIMER_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as TimerPersistedState;
+  } catch {
+    return null;
+  }
+}
+
+export function persistTimerState(state: TimerPersistedState): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(TIMER_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore storage errors
+  }
 }

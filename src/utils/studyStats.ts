@@ -1,3 +1,4 @@
+import { DEFAULT_PREFERENCES } from '../services/storage';
 import type {
   DailyTrendPoint,
   StudentPreferences,
@@ -288,6 +289,7 @@ export function generateSmartAlerts(
       title: 'Getting Started',
       message:
         'Log your first study session to unlock subject analytics, confidence insights, and smart revision reminders.',
+      timestamp: referenceDate.toISOString(),
     });
 
     if (weeklyHoursGoal === null) {
@@ -298,6 +300,7 @@ export function generateSmartAlerts(
         title: 'Weekly Target',
         message:
           'Your weekly study-hours goal is not configured yet. Set a target in Goals & Insights or Preferences.',
+        timestamp: referenceDate.toISOString(),
       });
     }
     return alerts;
@@ -344,6 +347,7 @@ export function generateSmartAlerts(
         severity: 'warning',
         title: 'Inactive Subject',
         message: `You haven’t studied ${top.subject} for ${top.daysAgo} days. Time to revise it!`,
+        timestamp: referenceDate.toISOString(),
       });
     } else {
       alerts.push({
@@ -352,6 +356,7 @@ export function generateSmartAlerts(
         severity: 'info',
         title: 'Subject Waiting',
         message: `You haven’t logged a ${top.subject} session yet. Time to start revising it!`,
+        timestamp: referenceDate.toISOString(),
       });
     }
   } else if (trackedSubjects.length > 0) {
@@ -361,6 +366,7 @@ export function generateSmartAlerts(
       severity: 'success',
       title: 'Consistent Coverage',
       message: 'All of your tracked subjects have been studied within the last 3 days.',
+      timestamp: referenceDate.toISOString(),
     });
   }
 
@@ -374,6 +380,7 @@ export function generateSmartAlerts(
         severity: 'success',
         title: 'Weekly Goal Reached',
         message: `You’ve completed ${formatMinutesToHoursAndMinutes(goal.completedMinutes)} and reached your ${goal.targetHours}-hour weekly target.`,
+        timestamp: referenceDate.toISOString(),
       });
     } else {
       const remainingHoursText = formatMinutesToDecimalHours(goal.remainingMinutes);
@@ -384,6 +391,7 @@ export function generateSmartAlerts(
         severity: 'info',
         title: 'Weekly Goal',
         message: `You’re ${remainingHoursText} ${unit} short of this week’s target.`,
+        timestamp: referenceDate.toISOString(),
       });
     }
   }
@@ -440,6 +448,7 @@ export function generateStudyInsights(
 }
 
 export const DEMO_PREFERENCES: StudentPreferences = {
+  ...DEFAULT_PREFERENCES,
   displayName: 'Demo Student',
   subjects: ['Mathematics', 'Computer Science', 'Physics'],
   weeklyHoursGoal: 15,

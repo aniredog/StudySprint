@@ -30,6 +30,7 @@ export const App: React.FC = () => {
     preferences,
     storageWarning: prefsWarning,
     savePreferences,
+    updatePreferences,
     resetPreferences,
   } = usePreferences();
 
@@ -108,6 +109,7 @@ export const App: React.FC = () => {
           durationMinutes: Math.round(input.durationMinutes),
           confidence: input.confidence,
           notes: input.notes?.trim() || undefined,
+          attachments: input.attachments,
           isSample: true,
           createdAt: now,
           updatedAt: now,
@@ -143,6 +145,7 @@ export const App: React.FC = () => {
                   durationMinutes: Math.round(input.durationMinutes),
                   confidence: input.confidence,
                   notes: input.notes?.trim() || undefined,
+                  attachments: input.attachments,
                   updatedAt: now,
                 }
               : s
@@ -195,6 +198,21 @@ export const App: React.FC = () => {
     [isDemoMode, savePreferences]
   );
 
+  const handleUpdatePreferences = useCallback(
+    (partial: Partial<StudentPreferences>) => {
+      if (isDemoMode) {
+        setDemoPreferences((prev) => ({
+          ...prev,
+          ...partial,
+          updatedAt: new Date().toISOString(),
+        }));
+        return;
+      }
+      updatePreferences(partial);
+    },
+    [isDemoMode, updatePreferences]
+  );
+
   const handleBackToWelcome = () => {
     triggerSweep();
     setIsDemoMode(false);
@@ -234,13 +252,17 @@ export const App: React.FC = () => {
 
   const activePreferences = isDemoMode ? demoPreferences : preferences;
   const activeSessions = isDemoMode ? demoSessions : sessions;
+  const effectiveReducedMotion =
+    reducedMotion || activePreferences.effects.animationIntensity === 'minimal';
 
   return (
     <div className="relative min-h-screen w-full overflow-x-hidden bg-[#04050B] text-[#F4F5FC]">
       <AmbientBackground
         intensity={backgroundIntensity}
         sweepKey={sweepKey}
-        reducedMotion={reducedMotion}
+        reducedMotion={effectiveReducedMotion}
+        theme={activePreferences.theme}
+        effects={activePreferences.effects}
       />
 
       <Suspense fallback={<div className="relative z-20 min-h-screen" />}>
@@ -251,7 +273,7 @@ export const App: React.FC = () => {
             <WelcomeScreen
               key="welcome"
               preferences={preferences}
-              reducedMotion={reducedMotion}
+              reducedMotion={effectiveReducedMotion}
               onSelectNewStudent={handleSelectNewStudent}
               onSelectReturningStudent={handleSelectReturningStudent}
               onExploreSample={handleExploreDemo}
@@ -264,7 +286,7 @@ export const App: React.FC = () => {
               noticeMessage={onboardingNotice}
               preferences={preferences}
               storageWarning={prefsWarning}
-              reducedMotion={reducedMotion}
+              reducedMotion={effectiveReducedMotion}
               onSave={(next) => {
                 setOnboardingNotice(null);
                 savePreferences(next);
@@ -284,13 +306,14 @@ export const App: React.FC = () => {
               sessions={activeSessions}
               isDemoMode={isDemoMode}
               storageWarning={isDemoMode ? null : prefsWarning || sessionsWarning}
-              reducedMotion={reducedMotion}
+              reducedMotion={effectiveReducedMotion}
               onAddSession={handleAddSession}
               onUpdateSession={handleUpdateSession}
               onDeleteSession={handleDeleteSession}
               onEnterDemo={handleExploreDemo}
               onExitDemo={handleExitDemo}
               onSavePreferences={handleSavePreferences}
+              onUpdatePreferences={handleUpdatePreferences}
               onResetAll={handleResetAll}
               onBackToEntry={handleBackToWelcome}
               onReplayIntro={handleReplayIntro}

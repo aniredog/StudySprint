@@ -11,22 +11,25 @@ import { StudySprintLogo } from '../branding/StudySprintLogo';
 import { GlassSurface } from '../glass/GlassSurface';
 import { GlassButton } from '../glass/GlassButton';
 import { GlassInput } from '../glass/GlassInput';
+import { AvatarGraphic, AvatarPicker } from './AvatarPicker';
 import { SubjectSelector } from './SubjectSelector';
-import { WeeklyGoalSetup } from './WeeklyGoalSetup';
-import type { StudyPreferences } from '../../hooks/usePreferences';
+import { WeeklyGoalDial } from './WeeklyGoalDial';
+import type { StudentPreferences } from '../../types/study';
 
 type OnboardingStep = 'preferences' | 'ready';
 
 interface OnboardingFlowProps {
   initialStep?: OnboardingStep;
   noticeMessage?: string | null;
-  preferences: StudyPreferences;
+  preferences: StudentPreferences;
   storageWarning: string | null;
   reducedMotion: boolean;
   onSave: (next: {
     displayName: string;
+    avatarId: string;
+    customAvatarDataUrl?: string;
     subjects: string[];
-    weeklyHoursGoal: number;
+    weeklyHoursGoal: number | null;
   }) => void;
   onEnterDashboard: () => void;
   onBackToWelcome: () => void;
@@ -48,13 +51,17 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
 }) => {
   const [step, setStep] = useState<OnboardingStep>(initialStep);
   const [displayName, setDisplayName] = useState(preferences.displayName);
+  const [avatarId, setAvatarId] = useState(preferences.avatarId || 'prism-violet');
+  const [customAvatarDataUrl, setCustomAvatarDataUrl] = useState<string | undefined>(
+    preferences.customAvatarDataUrl
+  );
   const [subjects, setSubjects] = useState<string[]>(
     preferences.subjects.length > 0
       ? preferences.subjects
       : ['Mathematics', 'Computer Science']
   );
   const [weeklyGoal, setWeeklyGoal] = useState<number>(
-    preferences.weeklyHoursGoal || 15
+    preferences.weeklyHoursGoal ?? 15
   );
   const [subjectError, setSubjectError] = useState<string | null>(null);
   const [goalError, setGoalError] = useState<string | null>(null);
@@ -82,6 +89,8 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
 
     onSave({
       displayName,
+      avatarId,
+      customAvatarDataUrl,
       subjects,
       weeklyHoursGoal: weeklyGoal,
     });
@@ -108,13 +117,13 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
         ease: [0.22, 1, 0.36, 1],
       }}
     >
-      <div className="relative w-full max-w-[540px]">
+      <div className="relative w-full max-w-[600px]">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -inset-6 -z-10 rounded-[40px] opacity-55 blur-2xl"
           style={{
             background:
-              'radial-gradient(65% 55% at 50% 30%, rgba(136, 120, 245, 0.2), rgba(119, 168, 255, 0.1) 55%, transparent 80%)',
+              'radial-gradient(65% 55% at 50% 30%, rgba(136, 120, 245, 0.22), rgba(119, 168, 255, 0.12) 55%, transparent 80%)',
           }}
         />
 
@@ -123,7 +132,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
           interactiveHighlight={!reducedMotion}
           className="p-6 sm:p-9"
         >
-          {/* Progression header: Welcome / Preferences / Ready to Start */}
+          {/* Progression header */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-5">
             <div className="flex items-center gap-2.5">
               <StudySprintLogo size={28} activated />
@@ -151,7 +160,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                     : 'text-[#A6AEC0]'
                 }
               >
-                Preferences
+                Personalize
               </span>
               <span className="text-[#A6AEC0]/40">/</span>
               <span
@@ -161,7 +170,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                     : 'text-[#A6AEC0]/60'
                 }
               >
-                Ready to Start
+                Ready
               </span>
             </nav>
           </div>
@@ -173,7 +182,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                   Personalize your study space
                 </h1>
                 <p className="mt-1.5 text-sm text-[#A6AEC0]">
-                  Set your focus subjects and weekly rhythm. Everything stays in this browser.
+                  Choose an avatar, select subjects, and dial in your weekly target.
                 </p>
               </div>
 
@@ -194,6 +203,13 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                 maxLength={40}
               />
 
+              <AvatarPicker
+                avatarId={avatarId}
+                customAvatarDataUrl={customAvatarDataUrl}
+                onSelectPreset={setAvatarId}
+                onUploadCustom={setCustomAvatarDataUrl}
+              />
+
               <SubjectSelector
                 selected={subjects}
                 onChange={(next) => {
@@ -203,7 +219,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                 error={subjectError}
               />
 
-              <WeeklyGoalSetup
+              <WeeklyGoalDial
                 value={weeklyGoal}
                 onChange={(next) => {
                   setWeeklyGoal(next);
@@ -235,20 +251,29 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
               </div>
             </form>
           ) : (
-            <div className="mt-7 space-y-6">
-              <div className="flex items-start gap-3.5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[#8878F5]/40 bg-[#8878F5]/15 text-[#A598FF]">
-                  <CheckCircle2 className="h-5 w-5" />
-                </div>
+            <motion.div
+              initial={reducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              className="mt-7 space-y-6"
+            >
+              <div className="flex items-center gap-4">
+                <AvatarGraphic
+                  avatarId={avatarId}
+                  customAvatarDataUrl={customAvatarDataUrl}
+                  size={60}
+                  className="shadow-xl"
+                />
                 <div>
-                  <h1 className="font-display text-xl font-semibold tracking-tight text-[#F4F5FC] sm:text-2xl">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#77A8FF]">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    <span>Profile saved locally</span>
+                  </div>
+                  <h1 className="mt-1 font-display text-xl font-semibold tracking-tight text-[#F4F5FC] sm:text-2xl">
                     {displayName.trim()
                       ? `You're ready to start, ${displayName.trim()}.`
                       : "You're ready to start."}
                   </h1>
-                  <p className="mt-1 text-sm text-[#A6AEC0]">
-                    Your preferences are saved locally. Your study planner is ready.
-                  </p>
                 </div>
               </div>
 
@@ -260,7 +285,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
 
               <div className="space-y-3 rounded-2xl border border-white/10 bg-[#080A12]/45 p-4">
                 <div className="flex items-center justify-between text-xs sm:text-sm">
-                  <span className="text-[#A6AEC0]">Weekly study goal</span>
+                  <span className="text-[#A6AEC0]">Weekly study target</span>
                   <span className="font-mono font-medium text-[#F4F5FC]">
                     {weeklyGoal} hours / week
                   </span>
@@ -313,7 +338,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                   <RotateCcw className="h-4 w-4" />
                 </GlassButton>
               </div>
-            </div>
+            </motion.div>
           )}
         </GlassSurface>
 

@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { X } from 'lucide-react';
+import { FileText, Image as ImageIcon, Link2, Paperclip, StickyNote, Trash2, Video, X } from 'lucide-react';
 import { GlassSurface } from '../glass/GlassSurface';
 import { GlassButton } from '../glass/GlassButton';
 import { toLocalDateString } from '../../utils/studyStats';
-import type { ConfidenceRating, StudySession } from '../../types/study';
+import type { ConfidenceRating, StudyAttachment, StudySession } from '../../types/study';
 import type { SessionInput } from '../../hooks/useStudySessions';
 
 interface SessionModalProps {
@@ -92,6 +92,14 @@ const SessionModalContent: React.FC<SessionModalProps> = ({
     () => editingSession?.confidence ?? 4
   );
   const [notes, setNotes] = useState(() => editingSession?.notes ?? '');
+  const [attachments, setAttachments] = useState<StudyAttachment[]>(
+    () => editingSession?.attachments ?? []
+  );
+  const [attachMode, setAttachMode] = useState<'none' | 'link' | 'note'>('none');
+  const [attachType, setAttachType] = useState<'link' | 'video'>('link');
+  const [attachName, setAttachName] = useState('');
+  const [attachValue, setAttachValue] = useState('');
+  const [attachError, setAttachError] = useState<string | null>(null);
   const [errors, setErrors] = useState<{
     date?: string;
     subject?: string;
@@ -146,10 +154,83 @@ const SessionModalContent: React.FC<SessionModalProps> = ({
         durationMinutes: Math.round(parsedDuration),
         confidence,
         notes: notes.trim() || undefined,
+        attachments: attachments.length > 0 ? attachments : undefined,
       },
       editingSession?.id
     );
     onClose();
+  };
+
+  const handleFileAttach = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setAttachError(null);
+
+    const isImage = ['image/png', 'image/jpeg', 'image/webp'].includes(file.type);
+    const isPdf = file.type === 'application/pdf';
+    if (!isImage && !isPdf) {
+      setAttachError('Only PNG, JPG, WebP images or PDF files are supported.');
+      return;
+    }
+    if (file.size > 400 * 1024) {
+      setAttachError('File exceeds 400 KB local storage limit.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result;
+      if (typeof result !== 'string') return;
+      setAttachments((prev) => [
+        ...prev,
+        {
+          id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          name: file.name,
+          type: isImage ? 'image' : 'pdf',
+          urlOrData: result,
+          sizeBytes: file.size,
+        },
+      ]);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleAddTextOrLinkAttachment = () => {
+    setAttachError(null);
+    const cleanName = attachName.trim();
+    const cleanVal = attachValue.trim();
+    if (!cleanName || !cleanVal) {
+      setAttachError('Please enter both a title and a URL or note.');
+      return;
+    }
+    if (attachMode === 'link') {
+      if (!/^https?:\/\/.+/i.test(cleanVal)) {
+        setAttachError('Please enter a valid http:// or https:// URL.');
+        return;
+      }
+      setAttachments((prev) => [
+        ...prev,
+        {
+          id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          name: cleanName,
+          type: attachType,
+          urlOrData: cleanVal,
+        },
+      ]);
+    } else {
+      setAttachments((prev) => [
+        ...prev,
+        {
+          id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          name: cleanName,
+          type: 'note',
+          urlOrData: cleanVal,
+        },
+      ]);
+    }
+    setAttachName('');
+    setAttachValue('');
+    setAttachMode('none');
   };
 
   return (
@@ -366,6 +447,146 @@ const SessionModalContent: React.FC<SessionModalProps> = ({
               maxLength={120}
               className="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm text-[#F4F5FC] placeholder:text-[#A6AEC0]/60"
             />
+          </div>
+
+          {/* Resource Attachments */}
+          <div className="space-y-2 rounded-2xl border border-white/10 bg-[#080A12]/40 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F4F5FC]">
+                <Paperclip className="h-3.5 w-3.5 text-[#77A8FF]" />
+                Study Resources <span className="text-[#A6AEC0]">(optional)</span>
+              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <label className="glass-chip cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-medium text-[#F4F5FC] hover:border-white/25">
+                  + Image / PDF
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,application/pdf"
+                    onChange={handleFileAttach}
+                    className="sr-only"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAttachMode((m) => (m === 'link' ? 'none' : 'link'));
+                    setAttachError(null);
+                  }}
+                  className="glass-chip rounded-lg px-2.5 py-1 text-[11px] font-medium text-[#F4F5FC]"
+                >
+                  + Link / Video
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAttachMode((m) => (m === 'note' ? 'none' : 'note'));
+                    setAttachError(null);
+                  }}
+                  className="glass-chip rounded-lg px-2.5 py-1 text-[11px] font-medium text-[#F4F5FC]"
+                >
+                  + Note
+                </button>
+              </div>
+            </div>
+
+            <p className="text-[11px] text-[#A6AEC0]">
+              Stored locally in this browser (max 400 KB per image/PDF).
+            </p>
+
+            {attachMode !== 'none' && (
+              <div className="space-y-2 rounded-xl border border-white/10 bg-white/[0.03] p-2.5">
+                {attachMode === 'link' && (
+                  <div className="flex gap-1.5">
+                    {(['link', 'video'] as const).map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setAttachType(t)}
+                        className={`rounded-lg px-2.5 py-1 text-[11px] capitalize ${
+                          attachType === t
+                            ? 'glass-chip-active text-[#F4F5FC]'
+                            : 'glass-chip text-[#A6AEC0]'
+                        }`}
+                      >
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <input
+                  type="text"
+                  value={attachName}
+                  onChange={(e) => setAttachName(e.target.value)}
+                  placeholder={attachMode === 'link' ? 'Resource title' : 'Note title'}
+                  maxLength={60}
+                  className="glass-input w-full rounded-lg px-3 py-1.5 text-xs text-[#F4F5FC] placeholder:text-[#A6AEC0]/60"
+                />
+                <input
+                  type={attachMode === 'link' ? 'url' : 'text'}
+                  value={attachValue}
+                  onChange={(e) => setAttachValue(e.target.value)}
+                  placeholder={
+                    attachMode === 'link'
+                      ? 'https://...'
+                      : 'Key formula, summary, or reminder...'
+                  }
+                  maxLength={300}
+                  className="glass-input w-full rounded-lg px-3 py-1.5 text-xs text-[#F4F5FC] placeholder:text-[#A6AEC0]/60"
+                />
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setAttachMode('none')}
+                    className="text-xs text-[#A6AEC0] hover:text-[#F4F5FC]"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleAddTextOrLinkAttachment}
+                    className="rounded-lg bg-[#8878F5]/25 px-3 py-1 text-xs font-medium text-[#F4F5FC] hover:bg-[#8878F5]/35"
+                  >
+                    Attach
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {attachError && (
+              <p className="text-xs text-rose-300" role="alert">
+                {attachError}
+              </p>
+            )}
+
+            {attachments.length > 0 && (
+              <ul className="space-y-1.5 pt-1">
+                {attachments.map((att) => (
+                  <li
+                    key={att.id}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs"
+                  >
+                    <span className="flex min-w-0 items-center gap-1.5 text-[#F4F5FC]">
+                      {att.type === 'image' && <ImageIcon className="h-3.5 w-3.5 shrink-0 text-[#77A8FF]" />}
+                      {att.type === 'pdf' && <FileText className="h-3.5 w-3.5 shrink-0 text-[#8878F5]" />}
+                      {att.type === 'video' && <Video className="h-3.5 w-3.5 shrink-0 text-rose-300" />}
+                      {att.type === 'link' && <Link2 className="h-3.5 w-3.5 shrink-0 text-[#77A8FF]" />}
+                      {att.type === 'note' && <StickyNote className="h-3.5 w-3.5 shrink-0 text-amber-300" />}
+                      <span className="truncate">{att.name}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setAttachments((prev) => prev.filter((item) => item.id !== att.id))
+                      }
+                      aria-label={`Remove attachment ${att.name}`}
+                      className="text-[#A6AEC0] hover:text-rose-300"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           <div className="flex items-center justify-end gap-2.5 pt-2">

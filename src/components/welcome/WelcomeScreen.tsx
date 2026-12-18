@@ -68,7 +68,12 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
         {/* Brand Emblem & Headline Composition matching reference */}
         <header className="flex flex-col items-center text-center">
           <div className="relative flex flex-col items-center">
-            <StudySprintLogo size={54} activated showOrbitalHalo />
+            <StudySprintLogo
+              size={58}
+              activated
+              showOrbitalHalo
+              variant={preferences.theme === 'light' ? 'light' : 'dark'}
+            />
             <p className="mt-3 font-display text-xl font-semibold tracking-tight text-[#F4F5FC] sm:text-2xl">
               Study
               <span className="bg-gradient-to-r from-[#A598FF] to-[#77A8FF] bg-clip-text text-transparent">

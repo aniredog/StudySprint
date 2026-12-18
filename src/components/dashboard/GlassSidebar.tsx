@@ -1,21 +1,38 @@
 import React, { useState } from 'react';
 import {
   BarChart3,
+  BookOpen,
   ChevronLeft,
   ChevronRight,
   History,
+  Layers,
   LayoutDashboard,
   LogOut,
+  Settings,
   SlidersHorizontal,
   Target,
+  Timer,
 } from 'lucide-react';
 import { StudySprintLogo } from '../branding/StudySprintLogo';
 import { GlassSurface } from '../glass/GlassSurface';
+import { AvatarGraphic } from '../onboarding/AvatarPicker';
 
-export type DashboardSection = 'overview' | 'analytics' | 'sessions' | 'goals';
+export type DashboardSection =
+  | 'overview'
+  | 'timer'
+  | 'subjects'
+  | 'analytics'
+  | 'sessions'
+  | 'goals'
+  | 'resources'
+  | 'settings';
 
 interface GlassSidebarProps {
   activeSection: DashboardSection;
+  displayName?: string;
+  avatarId?: string;
+  customAvatarDataUrl?: string;
+  logoVariant?: 'dark' | 'light';
   onSelectSection: (section: DashboardSection) => void;
   onOpenPreferences: () => void;
   onBackToEntry: () => void;
@@ -27,6 +44,10 @@ interface GlassSidebarProps {
  */
 export const GlassSidebar: React.FC<GlassSidebarProps> = ({
   activeSection,
+  displayName,
+  avatarId = 'orbit-1',
+  customAvatarDataUrl,
+  logoVariant = 'dark',
   onSelectSection,
   onOpenPreferences,
   onBackToEntry,
@@ -39,9 +60,13 @@ export const GlassSidebar: React.FC<GlassSidebarProps> = ({
     icon: typeof LayoutDashboard;
   }> = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'timer', label: 'Focus Timer', icon: Timer },
+    { id: 'subjects', label: 'Subjects', icon: Layers },
     { id: 'analytics', label: 'Analytics', icon: BarChart3 },
     { id: 'sessions', label: 'Sessions', icon: History },
     { id: 'goals', label: 'Goals & Insights', icon: Target },
+    { id: 'resources', label: 'Resources', icon: BookOpen },
+    { id: 'settings', label: 'Settings', icon: Settings },
   ];
 
   return (
@@ -58,7 +83,7 @@ export const GlassSidebar: React.FC<GlassSidebarProps> = ({
             <div>
               <div className="flex items-center justify-between gap-2 border-b border-white/10 px-1.5 pb-4">
                 <div className="flex items-center gap-2.5 overflow-hidden">
-                  <StudySprintLogo size={28} activated />
+                  <StudySprintLogo size={28} activated variant={logoVariant} />
                   {!collapsed && (
                     <span className="truncate font-display text-sm font-semibold text-[#F4F5FC]">
                       Study<span className="text-[#8878F5]">Sprint</span>
@@ -103,7 +128,22 @@ export const GlassSidebar: React.FC<GlassSidebarProps> = ({
               </nav>
             </div>
 
-            <div className="mt-6 space-y-1.5 border-t border-white/10 pt-4">
+            <div className="mt-5 space-y-2 border-t border-white/10 pt-4">
+              <div className="flex items-center gap-2.5 px-2 pb-1">
+                <AvatarGraphic
+                  avatarId={avatarId}
+                  customAvatarDataUrl={customAvatarDataUrl}
+                  size={30}
+                />
+                {!collapsed && (
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-[#F4F5FC]">
+                      {displayName?.trim() || 'Student'}
+                    </p>
+                    <p className="font-mono text-[10px] text-[#A6AEC0]">Local Profile</p>
+                  </div>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={onOpenPreferences}

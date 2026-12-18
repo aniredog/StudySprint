@@ -14,6 +14,7 @@ import {
   toLocalDateString,
 } from '../utils/studyStats';
 import {
+  DEFAULT_PREFERENCES,
   clearPreferencesStorage,
   clearSessionsStorage,
   loadPreferences,
@@ -193,6 +194,7 @@ describe('storage persistence and resilience', () => {
     expect(loaded.map((s) => s.id)).toEqual(['new', 'old']);
 
     persistPreferences({
+      ...DEFAULT_PREFERENCES,
       displayName: 'Alex',
       subjects: ['Physics'],
       weeklyHoursGoal: 12,
