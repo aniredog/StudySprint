@@ -1,0 +1,86 @@
+@keyframes ambient-drift-primary {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(2.5%, -2%, 0) scale(1.04);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ambient-drift-secondary {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-2.5%, 2.5%, 0) scale(1.05);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes glass-reflection-glide {
+  0% {
+    transform: translateX(-130%) skewX(-18deg);
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateX(230%) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+.animate-ambient-primary {
+  animation: ambient-drift-primary 22s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-ambient-secondary {
+  animation: ambient-drift-secondary 28s ease-in-out infinite;
+  will-change: transform;
+}
+
+.glass-sheen-hover {
+  position: relative;
+  overflow: hidden;
+}
+
+.glass-sheen-hover .glass-sheen-sweep {
+  position: absolute;
+  inset: 0;
+  width: 48%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(244, 245, 252, 0.08) 50%,
+    transparent 100%
+  );
+  transform: translateX(-130%) skewX(-18deg);
+  pointer-events: none;
+}
+
+.glass-sheen-hover:hover .glass-sheen-sweep {
+  animation: glass-reflection-glide 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (max-width: 639px) {
+  .animate-ambient-primary,
+  .animate-ambient-secondary,
+  .glass-sheen-hover:hover .glass-sheen-sweep {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ambient-primary,
+  .animate-ambient-secondary,
+  .glass-sheen-hover:hover .glass-sheen-sweep {
+    animation: none !important;
+  }
+}

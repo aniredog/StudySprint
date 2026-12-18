@@ -1,0 +1,116 @@
+import { useCallback, useState } from 'react';
+import {
+  clearSessionsStorage,
+  loadSessions,
+  persistSessions,
+  sortSessionsNewestFirst,
+} from '../services/storage';
+import { createSampleSessions } from '../utils/studyStats';
+import type { ConfidenceRating, StudySession } from '../types/study';
+
+export interface SessionInput {
+  date: string;
+  subject: string;
+  durationMinutes: number;
+  confidence: ConfidenceRating;
+  notes?: string;
+}
+
+/**
+ * Centralized hook for study session CRUD, persistence, and sample data exploration.
+ */
+export function useStudySessions() {
+  const [sessions, setSessions] = useState<StudySession[]>(() => loadSessions());
+  const [storageWarning, setStorageWarning] = useState<string | null>(null);
+
+  const commit = useCallback((next: StudySession[]) => {
+    const sorted = [...next].sort(sortSessionsNewestFirst);
+    setSessions(sorted);
+    const ok = persistSessions(sorted);
+    setStorageWarning(
+      ok ? null : 'Session updated in memory, but browser storage is restricted.'
+    );
+  }, []);
+
+  const addSession = useCallback(
+    (input: SessionInput) => {
+      const now = new Date().toISOString();
+      const created: StudySession = {
+        id: `session-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        date: input.date,
+        subject: input.subject.trim(),
+        durationMinutes: Math.round(input.durationMinutes),
+        confidence: input.confidence,
+        notes: input.notes?.trim() || undefined,
+        isSample: false,
+        createdAt: now,
+        updatedAt: now,
+      };
+      commit([created, ...sessions]);
+      return created;
+    },
+    [commit, sessions]
+  );
+
+  const updateSession = useCallback(
+    (id: string, input: SessionInput) => {
+      const now = new Date().toISOString();
+      const updated = sessions.map((session) =>
+        session.id === id
+          ? {
+              ...session,
+              date: input.date,
+              subject: input.subject.trim(),
+              durationMinutes: Math.round(input.durationMinutes),
+              confidence: input.confidence,
+              notes: input.notes?.trim() || undefined,
+              isSample: false,
+              updatedAt: now,
+            }
+          : session
+      );
+      commit(updated);
+    },
+    [commit, sessions]
+  );
+
+  const deleteSession = useCallback(
+    (id: string) => {
+      commit(sessions.filter((session) => session.id !== id));
+    },
+    [commit, sessions]
+  );
+
+  const loadSampleData = useCallback(
+    (trackedSubjects: string[]) => {
+      const samples = createSampleSessions(trackedSubjects);
+      const nonSample = sessions.filter((s) => !s.isSample);
+      commit([...samples, ...nonSample]);
+    },
+    [commit, sessions]
+  );
+
+  const clearSampleData = useCallback(() => {
+    commit(sessions.filter((s) => !s.isSample));
+  }, [commit, sessions]);
+
+  const clearAllSessions = useCallback(() => {
+    clearSessionsStorage();
+    setSessions([]);
+    setStorageWarning(null);
+  }, []);
+
+  const hasSampleSessions = sessions.some((s) => s.isSample);
+
+  return {
+    sessions,
+    hasSampleSessions,
+    storageWarning,
+    addSession,
+    updateSession,
+    deleteSession,
+    loadSampleData,
+    clearSampleData,
+    clearAllSessions,
+  };
+}
