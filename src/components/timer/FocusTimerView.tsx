@@ -13,7 +13,13 @@ import { GlassSurface } from '../glass/GlassSurface';
 import { GlassButton } from '../glass/GlassButton';
 import { GlassSelect } from '../glass/GlassSelect';
 import { GlassNumberInput } from '../glass/GlassNumberInput';
+import { GlassSwitch } from '../glass/GlassSwitch';
 import { loadTimerState, persistTimerState } from '../../services/storage';
+import {
+  playBreakStartSong,
+  playFocusCompleteSong,
+  playReminderChime,
+} from '../../utils/soundEngine';
 import { toLocalDateString } from '../../utils/studyStats';
 import type { ConfidenceRating, TimerPersistedState } from '../../types/study';
 import type { SessionInput } from '../../hooks/useStudySessions';
@@ -38,31 +44,10 @@ const DEFAULT_TIMER: TimerPersistedState = {
   isRunning: false,
   endTimeMs: null,
   remainingSeconds: 25 * 60,
+  totalRounds: 4,
+  currentRound: 1,
+  autoStartNext: true,
 };
-
-function playCompletionChime() {
-  try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext })
-        .webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(523.25, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(783.99, ctx.currentTime + 0.35);
-    gain.gain.setValueAtTime(0.12, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.65);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.7);
-  } catch {
-    // Ignore audio context restrictions
-  }
-}
 
 export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
   subjects,
@@ -131,8 +116,22 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
     if (state.isRunning) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     dialDraggingRef.current = true;
-    dialLastAngleRef.current = getDialAngle(e.clientX, e.clientY);
+    const deg = getDialAngle(e.clientX, e.clientY);
+    dialLastAngleRef.current = deg;
     dialAccumDegRef.current = 0;
+
+    // Immediate 1:1 snap on click within current 60m revolution
+    const revBase = Math.floor(Math.max(0, activeMinutes - 1) / 60) * 60;
+    const rawMin = Math.round((deg / 360) * 60);
+    const minInRev = rawMin === 0 ? 60 : rawMin;
+    const nextMins = Math.min(maxMins, Math.max(minMins, revBase + minInRev));
+    setState((prev) => ({
+      ...prev,
+      focusMinutes: prev.mode === 'focus' ? nextMins : prev.focusMinutes,
+      shortBreakMinutes: prev.mode === 'short-break' ? nextMins : prev.shortBreakMinutes,
+      longBreakMinutes: prev.mode === 'long-break' ? nextMins : prev.longBreakMinutes,
+      remainingSeconds: nextMins * 60,
+    }));
   };
 
   const handleDialPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
@@ -144,7 +143,7 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
     dialLastAngleRef.current = deg;
     dialAccumDegRef.current += delta;
 
-    const degPerMin = 12; // 30 minutes per full 360° rotation
+    const degPerMin = 6; // Exact 1:1 rotation (60 minutes per 360° circle)
     const step = Math.trunc(dialAccumDegRef.current / degPerMin);
     if (step !== 0) {
       dialAccumDegRef.current -= step * degPerMin;
@@ -185,9 +184,9 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
     (snapshot: TimerPersistedState) => {
       if (completedRef.current) return;
       completedRef.current = true;
-      if (snapshot.soundEnabled) playCompletionChime();
 
       if (snapshot.mode === 'focus') {
+        if (snapshot.soundEnabled) playFocusCompleteSong(true);
         onLogCompleted({
           date: toLocalDateString(),
           subject: snapshot.subject || subjects[0] || 'General Study',
@@ -196,16 +195,17 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
           notes: `${snapshot.sessionName.trim() || 'Focus Sprint'} (completed)`,
         });
         onNotify(
-          `Completed ${snapshot.focusMinutes}m focus sprint for ${snapshot.subject}!`
+          `Completed ${snapshot.focusMinutes}m focus sprint for ${snapshot.subject}! Break time!`
         );
       } else {
+        if (snapshot.soundEnabled) playReminderChime(true);
         onNotify('Break complete — ready for your next focus sprint.');
       }
     },
     [confidence, onLogCompleted, onNotify, subjects]
   );
 
-  // Accurate wall-clock countdown (survives inactive browser tabs)
+  // Accurate wall-clock countdown with Windows-Clock style auto-break & round chaining
   useEffect(() => {
     if (!state.isRunning || !state.endTimeMs) {
       completedRef.current = false;
@@ -217,6 +217,40 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
       if (left <= 0) {
         setState((prev) => {
           handleComplete(prev);
+          const totalRounds = prev.totalRounds ?? 4;
+          const currentRound = prev.currentRound ?? 1;
+          const autoStart = prev.autoStartNext ?? true;
+
+          if (prev.mode === 'focus' && autoStart) {
+            const isFinalRound = currentRound >= totalRounds;
+            const nextMode = isFinalRound ? 'long-break' : 'short-break';
+            const nextMins = isFinalRound ? prev.longBreakMinutes : prev.shortBreakMinutes;
+            if (prev.soundEnabled) {
+              window.setTimeout(() => playBreakStartSong(true), 950);
+            }
+            return {
+              ...prev,
+              mode: nextMode,
+              isRunning: true,
+              endTimeMs: Date.now() + nextMins * 60 * 1000,
+              remainingSeconds: nextMins * 60,
+            };
+          }
+
+          if (prev.mode !== 'focus' && autoStart) {
+            const nextRound = currentRound >= totalRounds ? 1 : currentRound + 1;
+            const nextMins = prev.focusMinutes;
+            return {
+              ...prev,
+              mode: 'focus',
+              currentRound: nextRound,
+              isRunning: prev.mode === 'short-break',
+              endTimeMs:
+                prev.mode === 'short-break' ? Date.now() + nextMins * 60 * 1000 : null,
+              remainingSeconds: nextMins * 60,
+            };
+          }
+
           return {
             ...prev,
             isRunning: false,
@@ -510,7 +544,7 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
             {state.sessionName || 'Focus Sprint'}
           </span>
           <span className="mt-0.5 max-w-[165px] truncate text-[11px] text-[#8E96AD]">
-            {state.subject}
+            {state.subject} · Round {state.currentRound ?? 1}/{state.totalRounds ?? 4}
           </span>
         </div>
       </div>
@@ -719,6 +753,38 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
                       ? v * 60
                       : prev.remainingSeconds,
                 }))
+              }
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="space-y-1">
+            <label htmlFor="dur-rounds" className="text-[11px] text-[#A6AEC0]">
+              Focus rounds (cycle)
+            </label>
+            <GlassNumberInput
+              id="dur-rounds"
+              min={1}
+              max={8}
+              value={state.totalRounds ?? 4}
+              ariaLabel="Number of focus rounds"
+              onChange={(v) =>
+                setState((prev) => ({
+                  ...prev,
+                  totalRounds: v,
+                  currentRound: Math.min(v, prev.currentRound ?? 1),
+                }))
+              }
+            />
+          </div>
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#080A12]/40 px-3 py-2 text-xs">
+            <span className="text-[#F4F5FC]">Auto-start breaks</span>
+            <GlassSwitch
+              checked={state.autoStartNext ?? true}
+              ariaLabel="Auto-start breaks and next sprint"
+              onChange={(checked) =>
+                setState((prev) => ({ ...prev, autoStartNext: checked }))
               }
             />
           </div>

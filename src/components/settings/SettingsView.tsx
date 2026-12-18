@@ -285,6 +285,22 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 ))}
               </div>
             </div>
+
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#080A12]/40 px-3.5 py-2.5 text-xs">
+              <span className="text-[#F4F5FC]">UI &amp; Notification Sounds</span>
+              <GlassSwitch
+                checked={preferences.notificationPrefs.soundEnabled}
+                ariaLabel="UI and notification sounds"
+                onChange={(checked) =>
+                  onUpdatePreferences({
+                    notificationPrefs: {
+                      ...preferences.notificationPrefs,
+                      soundEnabled: checked,
+                    },
+                  })
+                }
+              />
+            </div>
           </div>
         </GlassSurface>
 

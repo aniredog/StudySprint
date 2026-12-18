@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   BarChart3,
   BookOpen,
+  CalendarDays,
   ChevronLeft,
   ChevronRight,
   History,
@@ -22,6 +23,7 @@ import { AvatarGraphic } from '../onboarding/AvatarPicker';
 export type DashboardSection =
   | 'overview'
   | 'timer'
+  | 'planner'
   | 'subjects'
   | 'analytics'
   | 'sessions'
@@ -64,6 +66,7 @@ export const GlassSidebar: React.FC<GlassSidebarProps> = ({
   }> = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'timer', label: 'Focus Timer', icon: Timer },
+    { id: 'planner', label: 'Tasks & Calendar', icon: CalendarDays },
     { id: 'subjects', label: 'Subjects', icon: Layers },
     { id: 'analytics', label: 'Analytics', icon: BarChart3 },
     { id: 'sessions', label: 'Sessions', icon: History },
@@ -181,7 +184,7 @@ export const GlassSidebar: React.FC<GlassSidebarProps> = ({
           {[
             { id: 'overview' as DashboardSection, label: 'Home', icon: LayoutDashboard },
             { id: 'timer' as DashboardSection, label: 'Timer', icon: Timer },
-            { id: 'subjects' as DashboardSection, label: 'Subjects', icon: Layers },
+            { id: 'planner' as DashboardSection, label: 'Tasks', icon: CalendarDays },
             { id: 'sessions' as DashboardSection, label: 'Sessions', icon: History },
           ].map((item) => {
             const Icon = item.icon;
@@ -226,6 +229,7 @@ export const GlassSidebar: React.FC<GlassSidebarProps> = ({
         {mobileMoreOpen && (
           <div className="mt-2 grid grid-cols-2 gap-1.5 border-t border-white/10 pt-2">
             {[
+              { id: 'subjects' as DashboardSection, label: 'Subjects', icon: Layers },
               { id: 'analytics' as DashboardSection, label: 'Analytics', icon: BarChart3 },
               { id: 'goals' as DashboardSection, label: 'Goals & Insights', icon: Target },
               { id: 'resources' as DashboardSection, label: 'Resources', icon: BookOpen },

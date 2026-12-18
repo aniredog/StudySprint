@@ -25,6 +25,7 @@ import { ConfirmDialog } from '../glass/ConfirmDialog';
 import { AvatarGraphic } from '../onboarding/AvatarPicker';
 import { NotificationCenter, ToastEntry } from '../notifications/NotificationCenter';
 import { FocusTimerView } from '../timer/FocusTimerView';
+import { TasksCalendarView } from '../planner/TasksCalendarView';
 import { SubjectIntelligence } from './SubjectIntelligence';
 import { ResourcesView } from './ResourcesView';
 import { MotivationPanel } from './MotivationPanel';
@@ -41,9 +42,11 @@ import { SessionModal } from '../sessions/SessionModal';
 import { PreferencesModal } from './PreferencesModal';
 import {
   getPresetLayout,
+  getSnapLayout,
   loadDashboardLayout,
   persistDashboardLayout,
 } from '../../services/storage';
+import { playReminderChime, playUiTap } from '../../utils/soundEngine';
 import {
   diffDaysBetween,
   formatMinutesToHoursAndMinutes,
@@ -59,6 +62,7 @@ import {
 import type {
   DashboardLayoutConfig,
   DashboardPreset,
+  SnapLayoutMode,
   StudentPreferences,
   StudySession,
   WidgetId,
@@ -110,6 +114,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [sessionModalOpen, setSessionModalOpen] = useState(false);
   const [editingSession, setEditingSession] = useState<StudySession | null>(null);
   const [defaultSubject, setDefaultSubject] = useState<string | null>(null);
+  const [defaultDate, setDefaultDate] = useState<string | null>(null);
   const [prefsModalOpen, setPrefsModalOpen] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
@@ -129,8 +134,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [nowMs, setNowMs] = useState(() => Date.now());
   const toastTimersRef = useRef<Record<string, number>>({});
 
+  const soundEnabled = preferences.notificationPrefs.soundEnabled;
+
   const showToast = useCallback(
     (text: string, tone: 'success' | 'info' = 'success') => {
+      playReminderChime(soundEnabled);
       const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
       const entry: ToastEntry = {
         id,
@@ -145,7 +153,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         delete toastTimersRef.current[id];
       }, 3600);
     },
-    []
+    [soundEnabled]
+  );
+
+  const handleSelectSection = useCallback(
+    (section: DashboardSection) => {
+      playUiTap(soundEnabled);
+      setActiveSection(section);
+    },
+    [soundEnabled]
   );
 
   useEffect(() => {
@@ -198,15 +214,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     });
   }, [rawAlerts, dismissedAlertIds, snoozedAlerts, nowMs]);
 
-  const openAddModal = (subjectOverride?: string) => {
+  const openAddModal = (subjectOverride?: string, dateOverride?: string) => {
+    playUiTap(soundEnabled);
     setEditingSession(null);
     setDefaultSubject(subjectOverride ?? null);
+    setDefaultDate(dateOverride ?? null);
     setSessionModalOpen(true);
   };
 
   const openEditModal = (session: StudySession) => {
+    playUiTap(soundEnabled);
     setEditingSession(session);
     setDefaultSubject(null);
+    setDefaultDate(null);
     setSessionModalOpen(true);
   };
 
@@ -260,15 +280,25 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   };
 
   const toggleWidgetSpan = (id: WidgetId) => {
+    playUiTap(soundEnabled);
     updateLayoutState(
       {
         ...layout,
-        widgets: layout.widgets.map((w) =>
-          w.id === id ? { ...w, span: w.span === 2 ? 1 : 2 } : w
-        ),
+        widgets: layout.widgets.map((w) => {
+          if (w.id !== id) return w;
+          const nextSpan: 1 | 2 | 3 = w.span === 1 ? 2 : w.span === 2 ? 3 : 1;
+          return { ...w, span: nextSpan };
+        }),
       },
       false
     );
+  };
+
+  const handleSelectSnap = (snapMode: SnapLayoutMode) => {
+    playUiTap(soundEnabled);
+    const next = getSnapLayout(snapMode);
+    updateLayoutState(next, true);
+    showToast(`Applied ${snapMode.toUpperCase()} Snap Layout.`);
   };
 
   const handleSelectPreset = (preset: DashboardPreset) => {
@@ -473,8 +503,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           avatarId={preferences.avatarId}
           customAvatarDataUrl={preferences.customAvatarDataUrl}
           logoVariant={logoVariant}
-          onSelectSection={setActiveSection}
-          onOpenPreferences={() => setPrefsModalOpen(true)}
+          onSelectSection={handleSelectSection}
+          onOpenPreferences={() => {
+            playUiTap(soundEnabled);
+            setPrefsModalOpen(true);
+          }}
           onBackToEntry={onBackToEntry}
         />
 
@@ -614,13 +647,34 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <p className="text-xs font-semibold text-[#F4F5FC]">
-                          Customize Dashboard Grid
+                          Snap Layouts &amp; Widget Grid (Win+Z Style)
                         </p>
                         <p className="text-[11px] text-[#A6AEC0]">
-                          Drag widgets or use arrows to reorder, resize column span, or hide/restore panels.
+                          Pick a pro Snap Layout below, drag cards to reorder, or cycle 1/3 · 1/2 · Full width.
                         </p>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
+                        {(
+                          [
+                            { id: 'pro-2', label: 'Pro 2-Col' },
+                            { id: 'bento-3', label: 'Bento 3-Col' },
+                            { id: 'split', label: 'Split Focus' },
+                            { id: 'stack', label: 'Full Stack' },
+                          ] as const
+                        ).map((snap) => (
+                          <button
+                            key={snap.id}
+                            type="button"
+                            onClick={() => handleSelectSnap(snap.id)}
+                            className={`rounded-lg px-2.5 py-1 text-xs font-medium ${
+                              (layout.snapMode ?? 'pro-2') === snap.id
+                                ? 'glass-chip-active text-[#F4F5FC]'
+                                : 'glass-chip text-[#A6AEC0]'
+                            }`}
+                          >
+                            {snap.label}
+                          </button>
+                        ))}
                         {(['balanced', 'focus', 'analytics'] as DashboardPreset[]).map(
                           (preset) => (
                             <button
@@ -628,7 +682,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               type="button"
                               onClick={() => handleSelectPreset(preset)}
                               className={`rounded-lg px-2.5 py-1 text-xs capitalize ${
-                                layout.preset === preset
+                                layout.preset === preset && !layout.snapMode
                                   ? 'glass-chip-active text-[#F4F5FC]'
                                   : 'glass-chip text-[#A6AEC0]'
                               }`}
@@ -674,7 +728,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </GlassSurface>
                 )}
 
-                <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-6">
                   {layout.widgets
                     .filter((w) => w.visible)
                     .map((widget) => (
@@ -700,7 +754,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           reorderWidgetByDrop(widget.id);
                         }}
                         className={`${
-                          widget.span === 2 ? 'lg:col-span-2' : 'lg:col-span-1'
+                          widget.span === 3 ||
+                          (widget.span === 2 &&
+                            ['overview', 'subject-breakdown', 'recent-sessions', 'resources'].includes(widget.id))
+                            ? 'lg:col-span-6'
+                            : widget.span === 1 && (layout.snapMode === 'bento-3')
+                              ? 'lg:col-span-2'
+                              : 'lg:col-span-3'
                         } ${
                           isEditingLayout
                             ? `cursor-grab rounded-2xl p-1 transition-all active:cursor-grabbing ${
@@ -741,7 +801,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                 className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-[#A6AEC0] hover:bg-white/10 hover:text-[#F4F5FC]"
                               >
                                 <Columns2 className="h-3 w-3" />
-                                <span>{widget.span === 2 ? 'Full' : 'Half'}</span>
+                                <span>
+                                  {widget.span === 3 ? 'Full' : widget.span === 2 ? '1/2' : '1/3'}
+                                </span>
                               </button>
                               <button
                                 type="button"
@@ -776,6 +838,25 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     onAddSession(input);
                     showToast(`Logged ${input.durationMinutes}m sprint for ${input.subject}.`);
                   }}
+                  onNotify={(msg) => showToast(msg, 'info')}
+                />
+              </motion.div>
+            )}
+
+            {activeSection === 'planner' && (
+              <motion.div
+                key="section-planner"
+                initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                transition={{ duration: reducedMotion ? 0.1 : 0.24 }}
+              >
+                <TasksCalendarView
+                  sessions={sessions}
+                  subjects={preferences.subjects}
+                  reducedMotion={reducedMotion}
+                  soundEnabled={soundEnabled}
+                  onLogSessionForDate={(dateStr, subj) => openAddModal(subj, dateStr)}
                   onNotify={(msg) => showToast(msg, 'info')}
                 />
               </motion.div>
@@ -924,12 +1005,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         isOpen={sessionModalOpen}
         editingSession={editingSession}
         defaultSubject={defaultSubject}
+        defaultDate={defaultDate}
         subjects={preferences.subjects}
         reducedMotion={reducedMotion}
         onClose={() => {
           setSessionModalOpen(false);
           setEditingSession(null);
           setDefaultSubject(null);
+          setDefaultDate(null);
         }}
         onSubmit={handleSessionSubmit}
       />

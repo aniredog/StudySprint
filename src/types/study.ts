@@ -14,6 +14,7 @@ export type NotificationPosition =
   | 'bottom-left';
 
 export type DashboardPreset = 'balanced' | 'focus' | 'analytics';
+export type SnapLayoutMode = 'pro-2' | 'bento-3' | 'split' | 'stack';
 
 export type WidgetId =
   | 'overview'
@@ -31,12 +32,23 @@ export interface WidgetConfig {
   id: WidgetId;
   label: string;
   visible: boolean;
-  span: 1 | 2;
+  span: 1 | 2 | 3; // 1 = compact, 2 = medium, 3 = full-width
 }
 
 export interface DashboardLayoutConfig {
   preset: DashboardPreset;
+  snapMode?: SnapLayoutMode;
   widgets: WidgetConfig[];
+}
+
+export interface StudyTask {
+  id: string;
+  title: string;
+  subject: string;
+  dueDate?: string;
+  priority: 'low' | 'medium' | 'high';
+  completed: boolean;
+  createdAt: string;
 }
 
 export interface StudyAttachment {
@@ -122,6 +134,9 @@ export interface TimerPersistedState {
   isRunning: boolean;
   endTimeMs: number | null;
   remainingSeconds: number;
+  totalRounds?: number;
+  currentRound?: number;
+  autoStartNext?: boolean;
 }
 
 export interface SubjectBreakdownItem {

@@ -2,9 +2,11 @@ import type {
   ConfidenceRating,
   DashboardLayoutConfig,
   DashboardPreset,
+  SnapLayoutMode,
   StudentPreferences,
   StudyResource,
   StudySession,
+  StudyTask,
   TimerPersistedState,
   WidgetConfig,
 } from '../types/study';
@@ -15,6 +17,7 @@ const INTRO_PREF_KEY = 'studysprint.intro.v1';
 const LAYOUT_KEY = 'studysprint.layout.v2';
 const RESOURCES_KEY = 'studysprint.resources.v2';
 const TIMER_KEY = 'studysprint.timer.v2';
+const TASKS_KEY = 'studysprint.tasks.v2';
 
 export const DEFAULT_WIDGETS: WidgetConfig[] = [
   { id: 'overview', label: 'Study Overview & Alerts', visible: true, span: 2 },
@@ -29,6 +32,39 @@ export const DEFAULT_WIDGETS: WidgetConfig[] = [
   { id: 'resources', label: 'Pinned Study Resources', visible: true, span: 2 },
 ];
 
+export function getSnapLayout(snapMode: SnapLayoutMode): DashboardLayoutConfig {
+  const base = DEFAULT_WIDGETS.map((w) => ({ ...w }));
+  if (snapMode === 'bento-3') {
+    return {
+      preset: 'balanced',
+      snapMode,
+      widgets: base.map((w) => ({
+        ...w,
+        span: ['overview', 'subject-breakdown', 'recent-sessions', 'resources'].includes(w.id)
+          ? 3
+          : 1,
+      })),
+    };
+  }
+  if (snapMode === 'split') {
+    return {
+      preset: 'balanced',
+      snapMode,
+      widgets: base.map((w) => ({
+        ...w,
+        span: ['overview', 'subject-breakdown', 'recent-sessions'].includes(w.id) ? 2 : 1,
+      })),
+    };
+  }
+  if (snapMode === 'stack') {
+    return {
+      preset: 'balanced',
+      snapMode,
+      widgets: base.map((w) => ({ ...w, span: 3 })),
+    };
+  }
+  return { preset: 'balanced', snapMode: 'pro-2', widgets: base };
+}
 export function getPresetLayout(preset: DashboardPreset): DashboardLayoutConfig {
   if (preset === 'focus') {
     return {
@@ -318,5 +354,27 @@ export function persistTimerState(state: TimerPersistedState): void {
     window.localStorage.setItem(TIMER_KEY, JSON.stringify(state));
   } catch {
     // Ignore storage errors
+  }
+}
+
+export function loadTasks(): StudyTask[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(TASKS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function persistTasks(tasks: StudyTask[]): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    window.localStorage.setItem(TASKS_KEY, JSON.stringify(tasks));
+    return true;
+  } catch {
+    return false;
   }
 }

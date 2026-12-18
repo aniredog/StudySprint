@@ -12,6 +12,7 @@ interface SessionModalProps {
   isOpen: boolean;
   editingSession: StudySession | null;
   defaultSubject?: string | null;
+  defaultDate?: string | null;
   subjects: string[];
   reducedMotion: boolean;
   onClose: () => void;
@@ -57,7 +58,7 @@ export const SessionModal: React.FC<SessionModalProps> = (props) => {
           }}
         >
           <SessionModalContent
-            key={`${props.editingSession?.id ?? 'new'}-${props.defaultSubject ?? 'default'}`}
+            key={`${props.editingSession?.id ?? 'new'}-${props.defaultSubject ?? 'default'}-${props.defaultDate ?? 'today'}`}
             {...props}
           />
         </motion.div>
@@ -69,6 +70,7 @@ export const SessionModal: React.FC<SessionModalProps> = (props) => {
 const SessionModalContent: React.FC<SessionModalProps> = ({
   editingSession,
   defaultSubject,
+  defaultDate,
   subjects,
   reducedMotion,
   onClose,
@@ -79,7 +81,7 @@ const SessionModalContent: React.FC<SessionModalProps> = ({
   );
 
   const [date, setDate] = useState(
-    () => editingSession?.date ?? toLocalDateString()
+    () => editingSession?.date ?? defaultDate ?? toLocalDateString()
   );
   const [subject, setSubject] = useState(
     () => editingSession?.subject ?? defaultSubject ?? availableSubjects[0] ?? ''
