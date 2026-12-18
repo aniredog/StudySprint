@@ -11,7 +11,6 @@ interface SessionModalProps {
   isOpen: boolean;
   editingSession: StudySession | null;
   defaultSubject?: string | null;
-  defaultDurationMinutes?: number | null;
   subjects: string[];
   reducedMotion: boolean;
   onClose: () => void;
@@ -57,7 +56,7 @@ export const SessionModal: React.FC<SessionModalProps> = (props) => {
           }}
         >
           <SessionModalContent
-            key={`${props.editingSession?.id ?? 'new'}-${props.defaultSubject ?? 'default'}-${props.defaultDurationMinutes ?? '60'}`}
+            key={`${props.editingSession?.id ?? 'new'}-${props.defaultSubject ?? 'default'}`}
             {...props}
           />
         </motion.div>
@@ -69,7 +68,6 @@ export const SessionModal: React.FC<SessionModalProps> = (props) => {
 const SessionModalContent: React.FC<SessionModalProps> = ({
   editingSession,
   defaultSubject,
-  defaultDurationMinutes,
   subjects,
   reducedMotion,
   onClose,
@@ -86,11 +84,7 @@ const SessionModalContent: React.FC<SessionModalProps> = ({
     () => editingSession?.subject ?? defaultSubject ?? availableSubjects[0] ?? ''
   );
   const [duration, setDuration] = useState(() =>
-    editingSession
-      ? String(editingSession.durationMinutes)
-      : defaultDurationMinutes
-        ? String(defaultDurationMinutes)
-        : '60'
+    editingSession ? String(editingSession.durationMinutes) : '60'
   );
   const [confidence, setConfidence] = useState<ConfidenceRating>(
     () => editingSession?.confidence ?? 4

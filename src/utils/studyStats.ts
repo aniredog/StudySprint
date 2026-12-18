@@ -81,7 +81,7 @@ export function getLast7DaysMinutes(
 }
 
 /**
- * Weekly Goal progress for "this week" (the rolling last 7 days:
+ * Weekly Goal progress for "This week" (the rolling last 7 days:
  * today and the 6 preceding days, per IAIB 2026 specification).
  */
 export function getWeeklyGoalProgress(
@@ -106,40 +106,6 @@ export function getWeeklyGoalProgress(
     percentComplete,
     isCompleted: completedMinutes >= targetMinutes,
   };
-}
-
-/**
- * Counts consecutive days (ending today or yesterday) with at least one logged session.
- */
-export function getStudyStreakDays(
-  sessions: StudySession[],
-  referenceDate: Date = new Date()
-): number {
-  if (sessions.length === 0) return 0;
-
-  const dateSet = new Set(sessions.map((s) => s.date));
-  const todayStr = toLocalDateString(referenceDate);
-  const yesterdayDate = new Date(
-    referenceDate.getFullYear(),
-    referenceDate.getMonth(),
-    referenceDate.getDate() - 1
-  );
-  const yesterdayStr = toLocalDateString(yesterdayDate);
-
-  const cursor = dateSet.has(todayStr)
-    ? new Date(referenceDate.getFullYear(), referenceDate.getMonth(), referenceDate.getDate())
-    : dateSet.has(yesterdayStr)
-      ? yesterdayDate
-      : null;
-
-  if (!cursor) return 0;
-
-  let streak = 0;
-  while (dateSet.has(toLocalDateString(cursor))) {
-    streak += 1;
-    cursor.setDate(cursor.getDate() - 1);
-  }
-  return streak;
 }
 
 /**
@@ -270,7 +236,7 @@ export function generateSmartAlerts(
         type: 'inactive-subject',
         severity: 'info',
         title: 'Subject Waiting',
-        message: `You haven't logged a ${top.subject} session yet. Consider scheduling your first session.`,
+        message: `You haven’t logged a ${top.subject} session yet. Time to start revising it!`,
       });
     }
   } else if (trackedSubjects.length > 0) {
@@ -291,7 +257,7 @@ export function generateSmartAlerts(
       type: 'weekly-goal',
       severity: 'success',
       title: 'Weekly Goal Reached',
-      message: `You've completed ${formatMinutesToHoursAndMinutes(goal.completedMinutes)} and reached your ${goal.targetHours}-hour weekly goal.`,
+      message: `You’ve completed ${formatMinutesToHoursAndMinutes(goal.completedMinutes)} and reached your ${goal.targetHours}-hour weekly target.`,
     });
   } else {
     const remainingHoursText = formatMinutesToDecimalHours(goal.remainingMinutes);

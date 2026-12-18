@@ -5,6 +5,7 @@ import {
   Plus,
   SlidersHorizontal,
   Sparkles,
+  Timer,
   Trash2,
 } from 'lucide-react';
 import { StudySprintLogo } from '../branding/StudySprintLogo';
@@ -16,16 +17,15 @@ import { DashboardMetrics } from './DashboardMetrics';
 import { SubjectChart } from './SubjectChart';
 import { SmartAlerts } from './SmartAlerts';
 import { NeglectedSubjects } from './NeglectedSubjects';
-import { FocusTimer } from './FocusTimer';
 import { DashboardSection, GlassSidebar } from './GlassSidebar';
 import { SessionHistory } from '../sessions/SessionHistory';
 import { SessionModal } from '../sessions/SessionModal';
 import { PreferencesModal } from './PreferencesModal';
+import { FocusTimerModal } from './FocusTimerModal';
 import {
   diffDaysBetween,
   generateSmartAlerts,
   getLast7DaysMinutes,
-  getStudyStreakDays,
   getSubjectBreakdown,
   getWeakestSubject,
   getWeeklyGoalProgress,
@@ -77,8 +77,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [sessionModalOpen, setSessionModalOpen] = useState(false);
   const [editingSession, setEditingSession] = useState<StudySession | null>(null);
   const [defaultSubject, setDefaultSubject] = useState<string | null>(null);
-  const [defaultDuration, setDefaultDuration] = useState<number | null>(null);
   const [prefsModalOpen, setPrefsModalOpen] = useState(false);
+  const [focusTimerOpen, setFocusTimerOpen] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
@@ -147,19 +147,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     [sessions, preferences.subjects, preferences.weeklyHoursGoal]
   );
 
-  const streakDays = useMemo(() => getStudyStreakDays(sessions), [sessions]);
-
-  const openAddModal = (subjectOverride?: string, durationOverride?: number) => {
+  const openAddModal = (subjectOverride?: string) => {
     setEditingSession(null);
     setDefaultSubject(subjectOverride ?? null);
-    setDefaultDuration(durationOverride ?? null);
     setSessionModalOpen(true);
   };
 
   const openEditModal = (session: StudySession) => {
     setEditingSession(session);
     setDefaultSubject(null);
-    setDefaultDuration(null);
     setSessionModalOpen(true);
   };
 
@@ -218,6 +214,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>Log Session</span>
+                  </GlassButton>
+                  <GlassButton
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setFocusTimerOpen(true)}
+                  >
+                    <Timer className="h-3.5 w-3.5 text-[#77A8FF]" />
+                    <span>Focus Timer</span>
                   </GlassButton>
                   <GlassButton
                     variant="secondary"
@@ -299,12 +303,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 reducedMotion={reducedMotion}
                 onQuickLogSubject={(subj) => openAddModal(subj)}
               />
-
-              <FocusTimer
-                streakDays={streakDays}
-                reducedMotion={reducedMotion}
-                onLogElapsedMinutes={(mins) => openAddModal(undefined, mins)}
-              />
             </>
           )}
 
@@ -335,14 +333,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         isOpen={sessionModalOpen}
         editingSession={editingSession}
         defaultSubject={defaultSubject}
-        defaultDurationMinutes={defaultDuration}
         subjects={preferences.subjects}
         reducedMotion={reducedMotion}
         onClose={() => {
           setSessionModalOpen(false);
           setEditingSession(null);
           setDefaultSubject(null);
-          setDefaultDuration(null);
         }}
         onSubmit={handleSessionSubmit}
       />
@@ -360,6 +356,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         onResetAll={() => {
           setPrefsModalOpen(false);
           setConfirmResetOpen(true);
+        }}
+      />
+
+      {/* Sprint Focus Timer (Optional Bonus) */}
+      <FocusTimerModal
+        isOpen={focusTimerOpen}
+        subjects={preferences.subjects}
+        reducedMotion={reducedMotion}
+        onClose={() => setFocusTimerOpen(false)}
+        onLogCompleted={(input) => {
+          onAddSession(input);
+          showToast(`Logged ${input.durationMinutes}m sprint for ${input.subject}.`);
         }}
       />
 

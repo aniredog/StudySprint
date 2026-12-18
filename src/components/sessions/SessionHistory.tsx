@@ -5,8 +5,6 @@ import { GlassButton } from '../glass/GlassButton';
 import {
   diffDaysBetween,
   formatMinutesToHoursAndMinutes,
-  getWeekEndDateString,
-  getWeekStartDateString,
   toLocalDateString,
 } from '../../utils/studyStats';
 import type { StudySession } from '../../types/study';
@@ -20,7 +18,7 @@ interface SessionHistoryProps {
   onDeleteSession: (id: string) => void;
 }
 
-type DateFilter = 'all' | 'last7' | 'thisWeek';
+type DateFilter = 'all' | 'last7' | 'last30' | 'custom';
 
 export const SessionHistory: React.FC<SessionHistoryProps> = ({
   sessions,
@@ -33,6 +31,8 @@ export const SessionHistory: React.FC<SessionHistoryProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [subjectFilter, setSubjectFilter] = useState('all');
   const [dateFilter, setDateFilter] = useState<DateFilter>('all');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
 
   const filterSubjects = useMemo(() => {
     const set = new Set(subjects);
@@ -43,8 +43,6 @@ export const SessionHistory: React.FC<SessionHistoryProps> = ({
   const filteredSessions = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     const todayStr = toLocalDateString();
-    const weekStart = getWeekStartDateString();
-    const weekEnd = getWeekEndDateString();
 
     return sessions.filter((session) => {
       if (subjectFilter !== 'all' && session.subject !== subjectFilter) {
@@ -54,8 +52,12 @@ export const SessionHistory: React.FC<SessionHistoryProps> = ({
       if (dateFilter === 'last7') {
         const diff = diffDaysBetween(session.date, todayStr);
         if (diff < 0 || diff > 6) return false;
-      } else if (dateFilter === 'thisWeek') {
-        if (session.date < weekStart || session.date > weekEnd) return false;
+      } else if (dateFilter === 'last30') {
+        const diff = diffDaysBetween(session.date, todayStr);
+        if (diff < 0 || diff > 29) return false;
+      } else if (dateFilter === 'custom') {
+        if (fromDate && session.date < fromDate) return false;
+        if (toDate && session.date > toDate) return false;
       }
 
       if (query) {
@@ -67,7 +69,7 @@ export const SessionHistory: React.FC<SessionHistoryProps> = ({
 
       return true;
     });
-  }, [sessions, subjectFilter, dateFilter, searchQuery]);
+  }, [sessions, subjectFilter, dateFilter, fromDate, toDate, searchQuery]);
 
   return (
     <GlassSurface
@@ -136,12 +138,50 @@ export const SessionHistory: React.FC<SessionHistoryProps> = ({
             <option value="last7" className="bg-[#0B0E1A]">
               Last 7 days
             </option>
-            <option value="thisWeek" className="bg-[#0B0E1A]">
-              This week
+            <option value="last30" className="bg-[#0B0E1A]">
+              Last 30 days
+            </option>
+            <option value="custom" className="bg-[#0B0E1A]">
+              Custom range
             </option>
           </select>
         </div>
       </div>
+
+      {dateFilter === 'custom' && (
+        <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <div className="flex items-center gap-2">
+            <label
+              htmlFor="filter-from-date"
+              className="w-12 shrink-0 text-xs text-[#A6AEC0]"
+            >
+              From
+            </label>
+            <input
+              id="filter-from-date"
+              type="date"
+              value={fromDate}
+              onChange={(e) => setFromDate(e.target.value)}
+              className="glass-input w-full rounded-xl px-3 py-2 text-xs text-[#F4F5FC] [color-scheme:dark]"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <label
+              htmlFor="filter-to-date"
+              className="w-12 shrink-0 text-xs text-[#A6AEC0]"
+            >
+              To
+            </label>
+            <input
+              id="filter-to-date"
+              type="date"
+              value={toDate}
+              onChange={(e) => setToDate(e.target.value)}
+              className="glass-input w-full rounded-xl px-3 py-2 text-xs text-[#F4F5FC] [color-scheme:dark]"
+            />
+          </div>
+        </div>
+      )}
 
       {/* Session List */}
       {filteredSessions.length === 0 ? (

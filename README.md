@@ -23,13 +23,14 @@ StudySprint is a browser-based smart study planner built for the **IAIB 2026 Edu
   - **Explore Sample Dashboard**: Loads clearly flagged (`isSample: true`) demo sessions so reviewers can explore analytics immediately without polluting real user history.
 - **Live Study Dashboard & Analytics**:
   - **Last 7 Days**: Rolling 7-day total study time in hours and minutes.
-  - **Weekly Goal**: Current Monday–Sunday week progress bar, completed time, percentage, and remaining hours.
+  - **Weekly Goal**: Rolling 7-day ("This week": today and the 6 days before it) progress bar, completed time, percentage, and remaining hours.
   - **Weakest Subject**: Identifies the subject with the lowest average recorded confidence rating (`1–5`), with graceful empty states.
   - **Subject-wise Study Chart**: Interactive Recharts bar chart with custom frosted-glass tooltips.
   - **Neglected Subjects**: Lists subjects not studied in the last 3+ days with 1-click session logging.
+  - **Sprint Focus Timer (Optional Bonus)**: Built-in `25m` / `45m` / `60m` focus sprint timer that logs completed study sessions directly to your history.
 - **Study Session Management (CRUD + Search & Filter)**:
   - Add, edit, and delete sessions with date, subject, positive duration in minutes (`1–1440`), confidence rating (`1–5`), and optional notes.
-  - Newest-first sorting, real-time search, and subject / date-range filters (`All dates`, `Last 7 days`, `This week`), plus confirmation dialogs for destructive actions.
+  - Newest-first sorting, real-time search, subject filter, and date-range filters (`All dates`, `Last 7 days`, `Last 30 days`, and `Custom range` From/To), plus confirmation dialogs for destructive actions.
 - **Dynamic Smart Alerts**:
   - **Inactive Subject Alert**: Dynamically detects subjects with no logged session in the last 3+ days (or not yet started) from actual saved dates.
   - **Weekly Goal Alert**: Dynamically calculates remaining hours to reach the weekly target or celebrates goal completion.

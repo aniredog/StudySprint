@@ -4,7 +4,6 @@ import {
   formatMinutesToHoursAndMinutes,
   generateSmartAlerts,
   getLast7DaysMinutes,
-  getStudyStreakDays,
   getSubjectBreakdown,
   getWeakestSubject,
   getWeekStartDateString,
@@ -61,9 +60,9 @@ describe('studyStats calculations', () => {
     expect(getLast7DaysMinutes(sessions, refDate)).toBe(150);
   });
 
-  it('calculates weekly goal progress across rolling last 7 days (IAIB rule)', () => {
+  it('calculates weekly goal progress for rolling 7-day window (today and 6 days prior)', () => {
     const sessions = [
-      makeSession({ id: '1', date: '2026-12-13', durationMinutes: 180 }), // 5 days ago (included)
+      makeSession({ id: '1', date: '2026-12-12', durationMinutes: 180 }), // 6 days ago (included)
       makeSession({ id: '2', date: '2026-12-18', durationMinutes: 120 }), // today (included)
       makeSession({ id: '3', date: '2026-12-11', durationMinutes: 300 }), // 7 days ago (excluded)
     ];
@@ -73,16 +72,6 @@ describe('studyStats calculations', () => {
     expect(progress.remainingMinutes).toBe(300);
     expect(progress.percentComplete).toBe(50);
     expect(progress.isCompleted).toBe(false);
-  });
-
-  it('computes consecutive study streak days', () => {
-    const sessions = [
-      makeSession({ id: '1', date: '2026-12-18' }),
-      makeSession({ id: '2', date: '2026-12-17' }),
-      makeSession({ id: '3', date: '2026-12-16' }),
-      makeSession({ id: '4', date: '2026-12-14' }), // gap on Dec 15
-    ];
-    expect(getStudyStreakDays(sessions, refDate)).toBe(3);
   });
 
   it('identifies weakest subject based on recorded confidence ratings', () => {
