@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { CORE_DIAMOND_PATH, LOGO_SEGMENTS } from '../branding/StudySprintLogo';
+import { CORE_DIAMOND_PATH, LOGO_SEGMENTS, StudySprintLogo } from '../branding/StudySprintLogo';
 import { LogoSegment, SegmentId } from '../branding/LogoSegment';
 import type { IntroStage } from '../../hooks/useIntroSequence';
 
@@ -112,6 +112,7 @@ export const LogoAssembly: React.FC<LogoAssemblyProps> = ({ stage }) => {
 
       {/* Smooth magnetic assembly snap */}
       <motion.div
+        className="relative flex items-center justify-center"
         animate={isActivated ? { scale: [1, 1.048, 0.992, 1] } : { scale: 1 }}
         transition={{
           duration: 0.52,
@@ -119,7 +120,20 @@ export const LogoAssembly: React.FC<LogoAssemblyProps> = ({ stage }) => {
           ease: [0.22, 1, 0.36, 1],
         }}
       >
-        <svg
+        {/* High-detail Eastern Dragon emblem revealed upon magnetic assembly */}
+        <motion.div
+          className="absolute inset-0 z-10 flex items-center justify-center"
+          initial={{ opacity: 0, scale: 0.82 }}
+          animate={
+            isActivated
+              ? { opacity: 1, scale: 1 }
+              : { opacity: 0, scale: 0.82 }
+          }
+          transition={{ duration: 0.55, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <StudySprintLogo size={size} activated showCorePulse showOrbitalHalo />
+        </motion.div>
+        <motion.svg
           width={size}
           height={size}
           viewBox="0 0 120 120"
@@ -128,6 +142,8 @@ export const LogoAssembly: React.FC<LogoAssemblyProps> = ({ stage }) => {
           overflow="visible"
           role="img"
           aria-label="StudySprint emblem assembling"
+          animate={isActivated ? { opacity: 0 } : { opacity: 1 }}
+          transition={{ duration: 0.45, delay: 0.18 }}
         >
           <defs>
             <linearGradient id={`${uid}-tl`} x1="10" y1="22" x2="56" y2="56" gradientUnits="userSpaceOnUse">
@@ -241,7 +257,7 @@ export const LogoAssembly: React.FC<LogoAssemblyProps> = ({ stage }) => {
             transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
             style={{ transformOrigin: '60px 60px' }}
           />
-        </svg>
+        </motion.svg>
       </motion.div>
     </div>
   );
