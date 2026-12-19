@@ -54,7 +54,7 @@ export const StudySprintLogo: React.FC<StudySprintLogoProps> = ({
         }`}
       >
         <img
-          src="/brand/dragon-emblem.jpg"
+          src="./brand/dragon-emblem.jpg"
           alt="StudySprint Eastern Dragon emblem"
           draggable={false}
           className="h-full w-full scale-[1.08] object-cover"

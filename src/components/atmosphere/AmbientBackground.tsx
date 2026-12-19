@@ -53,7 +53,7 @@ export const AmbientBackground: React.FC<AmbientBackgroundProps> = ({
           <motion.div
             className="absolute -inset-6 bg-cover bg-center bg-no-repeat"
             style={{
-              backgroundImage: "url('/brand/nebula-bg.jpg')",
+              backgroundImage: "url('./brand/nebula-bg.jpg')",
               opacity: Math.min(0.88, Math.max(0.35, bgIntensity * 0.85)),
               x: reducedMotion ? 0 : bgX,
               y: reducedMotion ? 0 : bgY,

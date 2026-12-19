@@ -207,7 +207,7 @@ export const LogoAssembly: React.FC<LogoAssemblyProps> = ({ stage }) => {
                 }}
               >
                 <img
-                  src="/brand/dragon-emblem.jpg"
+                  src="./brand/dragon-emblem.jpg"
                   alt=""
                   draggable={false}
                   className="h-full w-full scale-[1.08] object-cover"
