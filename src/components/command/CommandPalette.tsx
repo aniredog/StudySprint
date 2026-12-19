@@ -71,7 +71,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       },
       {
         id: 'go-timer',
-        label: 'Open Focus Timer 3.0',
+        label: 'Open Focus Timer',
         hint: 'Navigate',
         icon: Timer,
         run: () => {

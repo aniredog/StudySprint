@@ -33,6 +33,8 @@ import { SubjectIntelligence } from './SubjectIntelligence';
 import { ResourcesView } from './ResourcesView';
 import { MotivationPanel } from './MotivationPanel';
 import { SettingsView } from '../settings/SettingsView';
+import { FocusShieldView } from '../shield/FocusShieldView';
+import { YouTubeStudyView } from '../shield/YouTubeStudyView';
 import { DashboardMetrics } from './DashboardMetrics';
 import { SubjectChart } from './SubjectChart';
 import { SmartAlerts } from './SmartAlerts';
@@ -43,6 +45,7 @@ import { DashboardSection, GlassSidebar } from './GlassSidebar';
 import { SessionHistory } from '../sessions/SessionHistory';
 import { SessionModal } from '../sessions/SessionModal';
 import { PreferencesModal } from './PreferencesModal';
+import { useScheduleAutomation } from '../../hooks/useScheduleAutomation';
 import {
   getPresetLayout,
   getSnapLayout,
@@ -139,14 +142,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // Customizable Dashboard Layout state
   const [layout, setLayout] = useState<DashboardLayoutConfig>(() =>
     loadDashboardLayout()
   );
   const [isEditingLayout, setIsEditingLayout] = useState(false);
   const [draggedWidgetId, setDraggedWidgetId] = useState<WidgetId | null>(null);
 
-  // Notification Center state
   const [toasts, setToasts] = useState<ToastEntry[]>([]);
   const [toastHistory, setToastHistory] = useState<ToastEntry[]>([]);
   const [dismissedAlertIds, setDismissedAlertIds] = useState<string[]>([]);
@@ -175,6 +176,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     },
     [soundEnabled]
   );
+
+  const { dueBlock, dismissDueBlock } = useScheduleAutomation({
+    soundEnabled,
+    onNotify: (msg) => showToast(msg, 'info'),
+  });
 
   const handleSelectSection = useCallback(
     (section: DashboardSection) => {
@@ -471,7 +477,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div>
               <div className="flex items-center justify-between gap-2">
                 <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#A6AEC0]">
-                  Focus Timer 2.0
+                  Focus Timer
                 </p>
                 <Timer className="h-4 w-4 text-[#77A8FF]" />
               </div>
@@ -581,7 +587,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         />
 
         <div className="min-w-0 flex-1 space-y-6">
-          {/* Top Glass Header */}
           <header>
             <GlassSurface variant="panel" className="px-4 py-3.5 sm:px-6 sm:py-4">
               <div className="flex flex-wrap items-center justify-between gap-4">
@@ -690,13 +695,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </p>
           )}
 
-          {/* Isolated Demo Mode Banner */}
           {isDemoMode && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/35 bg-amber-500/12 px-4 py-3 text-xs text-amber-100">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4 shrink-0 text-amber-300" />
                 <span>
-                  <strong>Demo Mode Active:</strong> Exploring isolated sample data. Your real localStorage records are untouched.
+                  <strong>Demo Mode Active:</strong> Sample sessions stay separate from your saved study history.
                 </span>
               </div>
               <button
@@ -719,16 +723,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 transition={{ duration: reducedMotion ? 0.1 : 0.24 }}
                 className="space-y-5"
               >
-                {/* Edit Layout Toolbar */}
                 {isEditingLayout && (
                   <GlassSurface variant="panel" accent="blue" className="p-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <p className="text-xs font-semibold text-[#F4F5FC]">
-                          Snap Layouts &amp; Widget Grid (Win+Z Style)
+                          Layout Presets &amp; Widget Grid
                         </p>
                         <p className="text-[11px] text-[#A6AEC0]">
-                          Pick a pro Snap Layout below, drag cards to reorder, or cycle 1/3 · 1/2 · Full width.
+                          Pick a grid layout below, drag cards to reorder, or cycle 1/3 · 1/2 · Full width.
                         </p>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
@@ -784,7 +787,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       </div>
                     </div>
 
-                    {/* Hidden widgets restore bar */}
                     {layout.widgets.some((w) => !w.visible) && (
                       <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
                         <span className="text-[11px] text-[#A6AEC0]">Hidden widgets:</span>
@@ -1081,6 +1083,38 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </motion.div>
             )}
 
+            {activeSection === 'shield' && (
+              <motion.div
+                key="section-shield"
+                initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                transition={{ duration: reducedMotion ? 0.1 : 0.24 }}
+              >
+                <FocusShieldView
+                  reducedMotion={reducedMotion}
+                  onNotify={(msg) => showToast(msg, 'info')}
+                />
+              </motion.div>
+            )}
+
+            {activeSection === 'youtube-study' && (
+              <motion.div
+                key="section-youtube-study"
+                initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                transition={{ duration: reducedMotion ? 0.1 : 0.24 }}
+              >
+                <YouTubeStudyView
+                  subjects={preferences.subjects}
+                  reducedMotion={reducedMotion}
+                  onLogStudy={onAddSession}
+                  onNotify={(msg) => showToast(msg, 'info')}
+                />
+              </motion.div>
+            )}
+
             {activeSection === 'settings' && (
               <motion.div
                 key="section-settings"
@@ -1117,7 +1151,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </div>
 
-      {/* Add / Edit Session Modal */}
       <SessionModal
         isOpen={sessionModalOpen}
         editingSession={editingSession}
@@ -1134,7 +1167,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         onSubmit={handleSessionSubmit}
       />
 
-      {/* Preferences Modal */}
       <PreferencesModal
         isOpen={prefsModalOpen}
         preferences={preferences}
@@ -1150,7 +1182,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         }}
       />
 
-      {/* Delete Session Confirmation */}
       <ConfirmDialog
         isOpen={pendingDeleteId !== null}
         title="Delete study session?"
@@ -1167,7 +1198,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         }}
       />
 
-      {/* Reset All Data Confirmation */}
       <ConfirmDialog
         isOpen={confirmResetOpen}
         title="Reset all local StudySprint data?"
@@ -1187,6 +1217,44 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         onNavigate={handleSelectSection}
         onLogSession={() => openAddModal()}
       />
+
+      {dueBlock && (
+        <div
+          role="status"
+          className="fixed bottom-4 left-4 z-40 flex max-w-sm items-center justify-between gap-3 rounded-2xl border border-[#77A8FF]/35 bg-[#0C101E]/95 px-4 py-3 text-xs shadow-2xl backdrop-blur-xl"
+        >
+          <div>
+            <p className="font-semibold text-[#F4F5FC]">
+              Scheduled: {dueBlock.subject} ({dueBlock.durationMinutes}m)
+            </p>
+            <p className="text-[#A6AEC0]">
+              {dueBlock.startTime}
+              {dueBlock.topic ? ` · ${dueBlock.topic}` : ''}
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <GlassButton
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                dismissDueBlock();
+                setActiveSection('timer');
+              }}
+            >
+              Start
+            </GlassButton>
+            <GlassButton
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={dismissDueBlock}
+            >
+              Dismiss
+            </GlassButton>
+          </div>
+        </div>
+      )}
 
       <NotificationCenter
         alerts={activeAlerts}

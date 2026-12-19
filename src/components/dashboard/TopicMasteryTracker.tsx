@@ -116,7 +116,6 @@ export const TopicMasteryTracker: React.FC<TopicMasteryTrackerProps> = ({
         </div>
       </div>
 
-      {/* Add Topic Form */}
       <form onSubmit={handleAddTopic} className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-12">
         <div className="sm:col-span-3">
           <GlassSelect
@@ -158,7 +157,6 @@ export const TopicMasteryTracker: React.FC<TopicMasteryTrackerProps> = ({
         </div>
       </form>
 
-      {/* Filter by Subject */}
       <div className="mt-4 flex flex-wrap gap-1.5">
         {['all', ...subjects].map((s) => (
           <button

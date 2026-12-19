@@ -40,9 +40,6 @@ const STARS: StarPoint[] = [
   { id: 20, cx: 69, cy: 48, r: 0.8, color: '#F4F5FC', opacity: 0.4, twinkleDelay: 0.7 },
 ];
 
-/**
- * Layer 1: Distant starfield & micro-particles shifting subtly with 3D parallax.
- */
 export const StarField: React.FC<StarFieldProps> = ({
   smoothX,
   smoothY,

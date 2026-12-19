@@ -1,17 +1,21 @@
 import { DEFAULT_PREFERENCES } from '../services/storage';
 import type {
   DailyTrendPoint,
+  DistractionEvent,
+  HeatmapDay,
+  PlannedVsActualPoint,
+  ScheduleBlock,
   StudentPreferences,
   StudyAlert,
   StudySession,
   SubjectBreakdownItem,
+  TagDistributionItem,
   WeakestSubjectInfo,
   WeeklyGoalProgress,
+  WellbeingSummary,
 } from '../types/study';
 
-/**
- * Formats a local Date into YYYY-MM-DD without UTC timezone drift.
- */
+// Format using local calendar components so UTC offset doesn't shift the date
 export function toLocalDateString(date: Date = new Date()): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -19,7 +23,7 @@ export function toLocalDateString(date: Date = new Date()): string {
   return `${year}-${month}-${day}`;
 }
 
-export function parseLocalDate(dateStr: string): Date {
+function parseLocalDate(dateStr: string): Date {
   const [y, m, d] = dateStr.split('-').map(Number);
   return new Date(y, m - 1, d);
 }
@@ -40,14 +44,11 @@ export function formatMinutesToHoursAndMinutes(totalMinutes: number): string {
   return `${hours}h ${mins}m`;
 }
 
-export function formatMinutesToDecimalHours(totalMinutes: number): string {
+function formatMinutesToDecimalHours(totalMinutes: number): string {
   const hours = Math.max(0, totalMinutes) / 60;
   return Number.isInteger(hours) ? `${hours}` : hours.toFixed(1);
 }
 
-/**
- * Today's total study minutes.
- */
 export function getTodayMinutes(
   sessions: StudySession[],
   referenceDate: Date = new Date()
@@ -59,9 +60,6 @@ export function getTodayMinutes(
   );
 }
 
-/**
- * Total minutes studied in the rolling last 7 days (today and the 6 preceding days).
- */
 export function getLast7DaysMinutes(
   sessions: StudySession[],
   referenceDate: Date = new Date()
@@ -76,9 +74,6 @@ export function getLast7DaysMinutes(
   }, 0);
 }
 
-/**
- * Calculates consecutive study days streak up to today (or yesterday if not yet logged today).
- */
 export function getStudyStreak(
   sessions: StudySession[],
   referenceDate: Date = new Date()
@@ -109,10 +104,7 @@ export function getStudyStreak(
   return streak;
 }
 
-/**
- * Weekly Goal progress for "This week" (the rolling last 7 days:
- * today and the 6 preceding days, per IAIB 2026 specification).
- */
+// Rolling 7-day window (today and the 6 preceding days)
 export function getWeeklyGoalProgress(
   sessions: StudySession[],
   weeklyHoursGoal: number | null,
@@ -150,9 +142,6 @@ export function getWeeklyGoalProgress(
   };
 }
 
-/**
- * Subject-wise study breakdown across all recorded sessions (plus tracked subjects).
- */
 export function getSubjectBreakdown(
   sessions: StudySession[],
   trackedSubjects: string[]
@@ -192,9 +181,6 @@ export function getSubjectBreakdown(
     .sort((a, b) => b.totalMinutes - a.totalMinutes);
 }
 
-/**
- * Daily study & confidence trend over the past `days` days (default 7).
- */
 export function getDailyTrend(
   sessions: StudySession[],
   days = 7,
@@ -242,9 +228,6 @@ export function getDailyTrend(
   return points;
 }
 
-/**
- * Identifies the subject with the lowest recorded average confidence rating.
- */
 export function getWeakestSubject(
   sessions: StudySession[],
   trackedSubjects: string[]
@@ -269,10 +252,6 @@ export function getWeakestSubject(
   };
 }
 
-/**
- * Generates context-aware dynamic alerts from actual saved sessions & weekly goal.
- * Never fabricates meaningless inactivity warnings when no sessions exist.
- */
 export function generateSmartAlerts(
   sessions: StudySession[],
   trackedSubjects: string[],
@@ -308,7 +287,6 @@ export function generateSmartAlerts(
 
   const todayStr = toLocalDateString(referenceDate);
 
-  // Alert 1: Inactive Subject (>= 3 days since last session)
   const latestBySubject = new Map<string, string>();
   sessions.forEach((session) => {
     const prev = latestBySubject.get(session.subject);
@@ -370,7 +348,6 @@ export function generateSmartAlerts(
     });
   }
 
-  // Alert 2: Weekly Goal remaining hours
   const goal = getWeeklyGoalProgress(sessions, weeklyHoursGoal, referenceDate);
   if (goal.isConfigured && goal.targetHours !== null) {
     if (goal.isCompleted) {
@@ -399,9 +376,6 @@ export function generateSmartAlerts(
   return alerts;
 }
 
-/**
- * Generates data-driven study suggestions based on actual records.
- */
 export function generateStudyInsights(
   sessions: StudySession[],
   trackedSubjects: string[],
@@ -447,9 +421,6 @@ export function generateStudyInsights(
   return insights;
 }
 
-/**
- * Computes a 0–100 study consistency score from the last 14 days of active study days.
- */
 export function getConsistencyScore(
   sessions: StudySession[],
   referenceDate: Date = new Date()
@@ -464,9 +435,6 @@ export function getConsistencyScore(
   return Math.min(100, Math.round((activeDays.size / 14) * 100));
 }
 
-/**
- * Generates transparent, data-driven observations from actual user records.
- */
 export function getDashboardIntelligence(
   sessions: StudySession[],
   trackedSubjects: string[],
@@ -533,9 +501,6 @@ export function getDashboardIntelligence(
   return obs.slice(0, 4);
 }
 
-/**
- * Transparent weekly goal forecast based on average daily study pace over the last 7 days.
- */
 export function getGoalForecast(
   sessions: StudySession[],
   weeklyHoursGoal: number | null,
@@ -570,9 +535,6 @@ export const DEMO_PREFERENCES: StudentPreferences = {
   updatedAt: '',
 };
 
-/**
- * Generates explicit demo sessions (kept completely isolated from real localStorage).
- */
 export function createSampleSessions(
   trackedSubjects: string[] = DEMO_PREFERENCES.subjects,
   referenceDate: Date = new Date()
@@ -628,4 +590,151 @@ export function createSampleSessions(
       updatedAt: now,
     },
   ];
+}
+
+export function doesBlockOccurOnDate(block: ScheduleBlock, dateStr: string): boolean {
+  const rec = block.recurrence ?? 'weekly';
+  if (rec === 'once') {
+    return block.date === dateStr;
+  }
+  if (rec === 'daily') return true;
+  const d = parseLocalDate(dateStr);
+  const dow = d.getDay();
+  if (rec === 'weekdays') return dow >= 1 && dow <= 5;
+  return block.dayOfWeek === dow;
+}
+
+export function getPlannedVsActual(
+  sessions: StudySession[],
+  schedule: ScheduleBlock[],
+  days = 7,
+  referenceDate: Date = new Date()
+): PlannedVsActualPoint[] {
+  const result: PlannedVsActualPoint[] = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(
+      referenceDate.getFullYear(),
+      referenceDate.getMonth(),
+      referenceDate.getDate() - i
+    );
+    const dateStr = toLocalDateString(d);
+    const label = d.toLocaleDateString('en-US', { weekday: 'short' });
+    const plannedMinutes = schedule.reduce(
+      (sum, b) => (doesBlockOccurOnDate(b, dateStr) ? sum + b.durationMinutes : sum),
+      0
+    );
+    const actualMinutes = sessions.reduce(
+      (sum, s) => (s.date === dateStr ? sum + s.durationMinutes : sum),
+      0
+    );
+    result.push({ date: dateStr, label, plannedMinutes, actualMinutes });
+  }
+  return result;
+}
+
+export function getTagDistribution(sessions: StudySession[]): TagDistributionItem[] {
+  const map = new Map<string, { totalMinutes: number; sessionCount: number }>();
+  for (const s of sessions) {
+    const tags = s.tags && s.tags.length > 0 ? s.tags : ['untagged'];
+    for (const rawTag of tags) {
+      const tag = rawTag.trim().toLowerCase();
+      if (!tag) continue;
+      const prev = map.get(tag) ?? { totalMinutes: 0, sessionCount: 0 };
+      map.set(tag, {
+        totalMinutes: prev.totalMinutes + s.durationMinutes,
+        sessionCount: prev.sessionCount + 1,
+      });
+    }
+  }
+  return Array.from(map.entries())
+    .map(([tag, val]) => ({
+      tag,
+      totalMinutes: val.totalMinutes,
+      sessionCount: val.sessionCount,
+    }))
+    .sort((a, b) => b.totalMinutes - a.totalMinutes);
+}
+
+export function getFocusHeatmapData(
+  sessions: StudySession[],
+  weeks = 16,
+  referenceDate: Date = new Date()
+): HeatmapDay[] {
+  const totalsByDate = new Map<string, number>();
+  for (const s of sessions) {
+    totalsByDate.set(s.date, (totalsByDate.get(s.date) ?? 0) + s.durationMinutes);
+  }
+  const totalDays = weeks * 7;
+  const days: HeatmapDay[] = [];
+  for (let i = totalDays - 1; i >= 0; i--) {
+    const d = new Date(
+      referenceDate.getFullYear(),
+      referenceDate.getMonth(),
+      referenceDate.getDate() - i
+    );
+    const dateStr = toLocalDateString(d);
+    const minutes = totalsByDate.get(dateStr) ?? 0;
+    const level: HeatmapDay['level'] =
+      minutes === 0
+        ? 0
+        : minutes < 30
+          ? 1
+          : minutes < 60
+            ? 2
+            : minutes < 120
+              ? 3
+              : 4;
+    days.push({ date: dateStr, minutes, level });
+  }
+  return days;
+}
+
+export function getWellbeingSummary(
+  sessions: StudySession[],
+  distractions: DistractionEvent[],
+  days = 7,
+  referenceDate: Date = new Date()
+): WellbeingSummary {
+  const todayStr = toLocalDateString(referenceDate);
+  const productiveMinutes = sessions.reduce((sum, s) => {
+    const diff = diffDaysBetween(s.date, todayStr);
+    return diff >= 0 && diff < days ? sum + s.durationMinutes : sum;
+  }, 0);
+
+  let distractedSeconds = 0;
+  let shieldSavedCount = 0;
+  let emergencyExitCount = 0;
+
+  for (const ev of distractions) {
+    const evDate = ev.timestamp.slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(evDate)) {
+      const diff = diffDaysBetween(evDate, todayStr);
+      if (diff < 0 || diff >= days) continue;
+    }
+    if (ev.source === 'focus-guard-accidental' || ev.source === 'app-usage') {
+      distractedSeconds += ev.durationSeconds ?? 30;
+    } else if (ev.source === 'shield-block') {
+      shieldSavedCount += 1;
+    } else if (ev.source === 'emergency-exit') {
+      emergencyExitCount += 1;
+      distractedSeconds += 120;
+    }
+  }
+
+  const distractedMinutes = Math.round(distractedSeconds / 60);
+  const totalTime = productiveMinutes + distractedMinutes;
+  const focusRatio = totalTime > 0 ? productiveMinutes / totalTime : 1;
+  const exitPenalty = Math.min(25, emergencyExitCount * 6);
+  const rawScore =
+    productiveMinutes === 0 && distractions.length === 0
+      ? 100
+      : Math.round(focusRatio * 100 - exitPenalty);
+
+  return {
+    productiveMinutes,
+    distractedMinutes,
+    shieldSavedCount,
+    emergencyExitCount,
+    focusQualityScore: Math.max(0, Math.min(100, rawScore)),
+  };
 }

@@ -114,7 +114,7 @@ export const SubjectIntelligence: React.FC<SubjectIntelligenceProps> = ({
           </p>
         </div>
       ) : (
-        <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 items-start gap-3 md:grid-cols-2">
           {breakdown.map((item) => {
             const Icon = getSubjectIcon(item.subject);
             const detail = subjectDetails.get(item.subject);
@@ -135,7 +135,7 @@ export const SubjectIntelligence: React.FC<SubjectIntelligenceProps> = ({
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#8878F5]/30 bg-[#8878F5]/14 text-[#9E92FA]">
-                      <Icon className="h-4.5 w-4.5" />
+                      <Icon className="h-[18px] w-[18px]" />
                     </span>
                     <div className="min-w-0">
                       <h3 className="truncate font-display text-sm font-semibold text-[#F4F5FC]">

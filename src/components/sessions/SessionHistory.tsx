@@ -221,7 +221,6 @@ export const SessionHistory: React.FC<SessionHistoryProps> = ({
         </div>
       </div>
 
-      {/* Search & Filter Bar */}
       <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-12">
         <div className="relative sm:col-span-4">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A6AEC0]" />
@@ -311,7 +310,6 @@ export const SessionHistory: React.FC<SessionHistoryProps> = ({
         </div>
       )}
 
-      {/* Session List */}
       {filteredSessions.length === 0 ? (
         <div className="mt-5 rounded-2xl border border-dashed border-white/15 bg-[#080A12]/35 px-4 py-8 text-center">
           <p className="text-sm font-medium text-[#F4F5FC]">

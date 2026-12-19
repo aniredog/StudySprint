@@ -46,7 +46,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 }) => {
   return (
     <div className="space-y-5">
-      {/* Profile & Avatar */}
       <GlassSurface
         variant="panel"
         accent="violet"
@@ -96,7 +95,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       </GlassSurface>
 
-      {/* Appearance & Effects */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <GlassSurface
           variant="panel"
@@ -220,7 +218,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </GlassSurface>
       </div>
 
-      {/* Layout, Notifications, Accessibility */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <GlassSurface
           variant="panel"
@@ -383,7 +380,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </GlassSurface>
       </div>
 
-      {/* Data Portability & Backup */}
       <GlassSurface
         variant="panel"
         accent="blue"

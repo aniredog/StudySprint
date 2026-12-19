@@ -1,9 +1,13 @@
 import type {
+  AudioMixState,
+  AudioPreset,
   ConfidenceRating,
   DashboardLayoutConfig,
   DashboardPreset,
+  DistractionEvent,
   ExamItem,
   ScheduleBlock,
+  ShieldPolicy,
   SnapLayoutMode,
   StudentPreferences,
   StudyResource,
@@ -12,6 +16,7 @@ import type {
   StudyTopic,
   TimerPersistedState,
   WidgetConfig,
+  YouTubeAllowlistItem,
 } from '../types/study';
 
 const PREFERENCES_KEY = 'studysprint.preferences.v1';
@@ -24,8 +29,14 @@ const TASKS_KEY = 'studysprint.tasks.v2';
 const TOPICS_KEY = 'studysprint.topics.v3';
 const EXAMS_KEY = 'studysprint.exams.v3';
 const SCHEDULE_KEY = 'studysprint.schedule.v3';
+const AUDIO_MIX_KEY = 'studysprint.audiomix.v1';
+const AUDIO_PRESETS_KEY = 'studysprint.audiopresets.v1';
+const DISTRACTIONS_KEY = 'studysprint.distractions.v1';
+const DEVICE_ID_KEY = 'studysprint.deviceId.v1';
+const SHIELD_POLICY_KEY = 'studysprint.shield.v1';
+const YT_ALLOWLIST_KEY = 'studysprint.ytallowlist.v1';
 
-export const DEFAULT_WIDGETS: WidgetConfig[] = [
+const DEFAULT_WIDGETS: WidgetConfig[] = [
   { id: 'overview', label: 'Study Overview & Alerts', visible: true, span: 2 },
   { id: 'today', label: "Today's Progress", visible: true, span: 1 },
   { id: 'weekly-goal', label: 'Weekly Goal', visible: true, span: 1 },
@@ -212,13 +223,19 @@ export function persistPreferences(prefs: StudentPreferences): boolean {
 export function clearPreferencesStorage(): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.removeItem(PREFERENCES_KEY);
-    window.localStorage.removeItem(INTRO_PREF_KEY);
-    window.localStorage.removeItem(LAYOUT_KEY);
-    window.localStorage.removeItem(RESOURCES_KEY);
-    window.localStorage.removeItem(TIMER_KEY);
+    [
+      PREFERENCES_KEY,
+      INTRO_PREF_KEY,
+      LAYOUT_KEY,
+      RESOURCES_KEY,
+      TIMER_KEY,
+      TASKS_KEY,
+      TOPICS_KEY,
+      EXAMS_KEY,
+      SCHEDULE_KEY,
+    ].forEach((key) => window.localStorage.removeItem(key));
   } catch {
-    // Ignore storage errors
+    // storage may be disabled in private mode
   }
 }
 
@@ -279,7 +296,7 @@ export function clearSessionsStorage(): void {
   try {
     window.localStorage.removeItem(SESSIONS_KEY);
   } catch {
-    // Ignore storage errors
+    // storage may be disabled in private mode
   }
 }
 
@@ -321,10 +338,10 @@ export function persistDashboardLayout(layout: DashboardLayoutConfig): boolean {
   }
 }
 
-export function loadResources(): StudyResource[] {
+function loadArray<T>(key: string): T[] {
   if (typeof window === 'undefined') return [];
   try {
-    const raw = window.localStorage.getItem(RESOURCES_KEY);
+    const raw = window.localStorage.getItem(key);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -333,127 +350,231 @@ export function loadResources(): StudyResource[] {
   }
 }
 
-export function persistResources(resources: StudyResource[]): boolean {
+function saveJson(key: string, value: unknown): boolean {
   if (typeof window === 'undefined') return false;
   try {
-    window.localStorage.setItem(RESOURCES_KEY, JSON.stringify(resources));
+    window.localStorage.setItem(key, JSON.stringify(value));
     return true;
   } catch {
     return false;
   }
+}
+
+export function loadResources(): StudyResource[] {
+  return loadArray<StudyResource>(RESOURCES_KEY);
+}
+
+export function persistResources(resources: StudyResource[]): boolean {
+  return saveJson(RESOURCES_KEY, resources);
 }
 
 export function loadTimerState(): TimerPersistedState | null {
   if (typeof window === 'undefined') return null;
   try {
     const raw = window.localStorage.getItem(TIMER_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw) as TimerPersistedState;
+    return raw ? (JSON.parse(raw) as TimerPersistedState) : null;
   } catch {
     return null;
   }
 }
 
 export function persistTimerState(state: TimerPersistedState): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(TIMER_KEY, JSON.stringify(state));
-  } catch {
-    // Ignore storage errors
-  }
+  saveJson(TIMER_KEY, state);
 }
 
 export function loadTasks(): StudyTask[] {
-  if (typeof window === 'undefined') return [];
-  try {
-    const raw = window.localStorage.getItem(TASKS_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+  return loadArray<StudyTask>(TASKS_KEY);
 }
 
 export function persistTasks(tasks: StudyTask[]): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    window.localStorage.setItem(TASKS_KEY, JSON.stringify(tasks));
-    return true;
-  } catch {
-    return false;
-  }
+  return saveJson(TASKS_KEY, tasks);
 }
 
 export function loadTopics(): StudyTopic[] {
-  if (typeof window === 'undefined') return [];
-  try {
-    const raw = window.localStorage.getItem(TOPICS_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+  return loadArray<StudyTopic>(TOPICS_KEY);
 }
 
 export function persistTopics(topics: StudyTopic[]): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    window.localStorage.setItem(TOPICS_KEY, JSON.stringify(topics));
-    return true;
-  } catch {
-    return false;
-  }
+  return saveJson(TOPICS_KEY, topics);
 }
 
 export function loadExams(): ExamItem[] {
-  if (typeof window === 'undefined') return [];
-  try {
-    const raw = window.localStorage.getItem(EXAMS_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+  return loadArray<ExamItem>(EXAMS_KEY);
 }
 
 export function persistExams(exams: ExamItem[]): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    window.localStorage.setItem(EXAMS_KEY, JSON.stringify(exams));
-    return true;
-  } catch {
-    return false;
-  }
+  return saveJson(EXAMS_KEY, exams);
 }
 
 export function loadSchedule(): ScheduleBlock[] {
-  if (typeof window === 'undefined') return [];
-  try {
-    const raw = window.localStorage.getItem(SCHEDULE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+  return loadArray<ScheduleBlock>(SCHEDULE_KEY);
 }
 
 export function persistSchedule(blocks: ScheduleBlock[]): boolean {
-  if (typeof window === 'undefined') return false;
+  return saveJson(SCHEDULE_KEY, blocks);
+}
+
+export const DEFAULT_AUDIO_MIX: AudioMixState = {
+  masterVolume: 0.65,
+  channels: {
+    lofi: { enabled: false, volume: 0.55 },
+    space: { enabled: false, volume: 0.5 },
+    rain: { enabled: false, volume: 0.5 },
+    library: { enabled: false, volume: 0.45 },
+    forest: { enabled: false, volume: 0.45 },
+    'white-noise': { enabled: false, volume: 0.35 },
+    'brown-noise': { enabled: false, volume: 0.4 },
+  },
+  binauralPreset: 'off',
+  binauralVolume: 0.35,
+  autoDuckOnBreak: true,
+};
+
+export function loadAudioMix(): AudioMixState {
+  if (typeof window === 'undefined') return DEFAULT_AUDIO_MIX;
   try {
-    window.localStorage.setItem(SCHEDULE_KEY, JSON.stringify(blocks));
-    return true;
+    const raw = window.localStorage.getItem(AUDIO_MIX_KEY);
+    if (!raw) return DEFAULT_AUDIO_MIX;
+    const parsed = JSON.parse(raw) as Partial<AudioMixState>;
+    if (!parsed || typeof parsed !== 'object') return DEFAULT_AUDIO_MIX;
+    return {
+      masterVolume:
+        typeof parsed.masterVolume === 'number'
+          ? Math.min(1, Math.max(0, parsed.masterVolume))
+          : DEFAULT_AUDIO_MIX.masterVolume,
+      channels: {
+        ...DEFAULT_AUDIO_MIX.channels,
+        ...(parsed.channels ?? {}),
+      },
+      binauralPreset: parsed.binauralPreset ?? DEFAULT_AUDIO_MIX.binauralPreset,
+      binauralVolume:
+        typeof parsed.binauralVolume === 'number'
+          ? Math.min(1, Math.max(0, parsed.binauralVolume))
+          : DEFAULT_AUDIO_MIX.binauralVolume,
+      autoDuckOnBreak: parsed.autoDuckOnBreak ?? DEFAULT_AUDIO_MIX.autoDuckOnBreak,
+    };
   } catch {
-    return false;
+    return DEFAULT_AUDIO_MIX;
   }
 }
 
-export interface StudySprintBackup {
-  version: 3;
+export function persistAudioMix(mix: AudioMixState): boolean {
+  return saveJson(AUDIO_MIX_KEY, mix);
+}
+
+export function loadAudioPresets(): AudioPreset[] {
+  return loadArray<AudioPreset>(AUDIO_PRESETS_KEY);
+}
+
+export function persistAudioPresets(presets: AudioPreset[]): boolean {
+  return saveJson(AUDIO_PRESETS_KEY, presets);
+}
+
+export function loadDistractionEvents(): DistractionEvent[] {
+  return loadArray<DistractionEvent>(DISTRACTIONS_KEY);
+}
+
+export function persistDistractionEvents(events: DistractionEvent[]): boolean {
+  return saveJson(DISTRACTIONS_KEY, events);
+}
+
+export function appendDistractionEvent(
+  event: Omit<DistractionEvent, 'id' | 'timestamp'>
+): DistractionEvent {
+  const created: DistractionEvent = {
+    ...event,
+    id: `dist-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    timestamp: new Date().toISOString(),
+  };
+  const existing = loadDistractionEvents();
+  const next = [created, ...existing].slice(0, 500);
+  persistDistractionEvents(next);
+  return created;
+}
+
+export const DEFAULT_SHIELD_POLICY: ShieldPolicy = {
+  enabledDuringFocus: true,
+  strictMode: false,
+  studyOnlyMode: false,
+  blockedDomains: ['tiktok.com', 'instagram.com', 'reddit.com', 'x.com'],
+  allowlistedDomains: [
+    'wikipedia.org',
+    'khanacademy.org',
+    'arxiv.org',
+    'scholar.google.com',
+    'github.com',
+  ],
+  blockedCategories: ['short-video', 'gaming'],
+  shortFormBlocks: {
+    youtubeShorts: true,
+    instagramReels: true,
+    snapchatSpotlight: true,
+    facebookReels: true,
+  },
+  appLimits: [
+    { id: 'app-ig', appName: 'Instagram', dailyLimitMinutes: 20, blockDuringFocus: true },
+    { id: 'app-tt', appName: 'TikTok', dailyLimitMinutes: 15, blockDuringFocus: true },
+    { id: 'app-dc', appName: 'Discord', dailyLimitMinutes: 45, blockDuringFocus: false },
+  ],
+  schedules: [],
+};
+
+export function loadShieldPolicy(): ShieldPolicy {
+  if (typeof window === 'undefined') return DEFAULT_SHIELD_POLICY;
+  try {
+    const raw = window.localStorage.getItem(SHIELD_POLICY_KEY);
+    if (!raw) return DEFAULT_SHIELD_POLICY;
+    const parsed = JSON.parse(raw) as Partial<ShieldPolicy>;
+    if (!parsed || typeof parsed !== 'object') return DEFAULT_SHIELD_POLICY;
+    return {
+      ...DEFAULT_SHIELD_POLICY,
+      ...parsed,
+      shortFormBlocks: {
+        ...DEFAULT_SHIELD_POLICY.shortFormBlocks,
+        ...(parsed.shortFormBlocks ?? {}),
+      },
+      blockedDomains: Array.isArray(parsed.blockedDomains)
+        ? parsed.blockedDomains
+        : DEFAULT_SHIELD_POLICY.blockedDomains,
+      allowlistedDomains: Array.isArray(parsed.allowlistedDomains)
+        ? parsed.allowlistedDomains
+        : DEFAULT_SHIELD_POLICY.allowlistedDomains,
+      blockedCategories: Array.isArray(parsed.blockedCategories)
+        ? parsed.blockedCategories
+        : DEFAULT_SHIELD_POLICY.blockedCategories,
+      appLimits: Array.isArray(parsed.appLimits)
+        ? parsed.appLimits
+        : DEFAULT_SHIELD_POLICY.appLimits,
+      schedules: Array.isArray(parsed.schedules)
+        ? parsed.schedules
+        : DEFAULT_SHIELD_POLICY.schedules,
+    };
+  } catch {
+    return DEFAULT_SHIELD_POLICY;
+  }
+}
+
+export function persistShieldPolicy(policy: ShieldPolicy): boolean {
+  return saveJson(SHIELD_POLICY_KEY, {
+    ...policy,
+    updatedAt: new Date().toISOString(),
+    revision: (policy.revision ?? 0) + 1,
+    deviceId: getOrCreateDeviceId(),
+  });
+}
+
+export function loadYouTubeAllowlist(): YouTubeAllowlistItem[] {
+  return loadArray<YouTubeAllowlistItem>(YT_ALLOWLIST_KEY);
+}
+
+export function persistYouTubeAllowlist(items: YouTubeAllowlistItem[]): boolean {
+  return saveJson(YT_ALLOWLIST_KEY, items);
+}
+
+interface StudySprintBackup {
+  version: 3 | 4;
   exportedAt: string;
+  deviceId?: string;
   preferences: StudentPreferences;
   sessions: StudySession[];
   tasks: StudyTask[];
@@ -461,13 +582,77 @@ export interface StudySprintBackup {
   exams: ExamItem[];
   schedule: ScheduleBlock[];
   resources: StudyResource[];
+  distractions?: DistractionEvent[];
   layout: DashboardLayoutConfig;
+}
+
+export function createUniqueId(prefix: string): string {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+export function getOrCreateDeviceId(): string {
+  if (typeof window === 'undefined') return 'server';
+  try {
+    const existing = window.localStorage.getItem(DEVICE_ID_KEY);
+    if (existing) return existing;
+    const created = `dev-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    window.localStorage.setItem(DEVICE_ID_KEY, created);
+    return created;
+  } catch {
+    return 'ephemeral-device';
+  }
+}
+
+export function mergeEntitiesByRevision<
+  T extends { id: string; updatedAt?: string; revision?: number },
+>(local: T[], incoming: T[]): T[] {
+  const map = new Map<string, T>();
+  for (const item of local) {
+    if (item?.id) map.set(item.id, item);
+  }
+  for (const inc of incoming) {
+    if (!inc?.id) continue;
+    const cur = map.get(inc.id);
+    if (!cur) {
+      map.set(inc.id, inc);
+      continue;
+    }
+    const curTime = cur.updatedAt ? Date.parse(cur.updatedAt) || 0 : 0;
+    const incTime = inc.updatedAt ? Date.parse(inc.updatedAt) || 0 : 0;
+    if (incTime > curTime) {
+      map.set(inc.id, inc);
+    } else if (incTime === curTime) {
+      const curRev = cur.revision ?? 0;
+      const incRev = inc.revision ?? 0;
+      if (incRev >= curRev) {
+        map.set(inc.id, inc);
+      }
+    }
+  }
+  return Array.from(map.values());
+}
+
+export function mergeAppendOnlyById<T extends { id: string }>(
+  local: T[],
+  incoming: T[],
+  limit = 500
+): T[] {
+  const seen = new Set<string>();
+  const result: T[] = [];
+  for (const item of [...incoming, ...local]) {
+    if (!item?.id || seen.has(item.id)) continue;
+    seen.add(item.id);
+    result.push(item);
+    if (result.length >= limit) break;
+  }
+  return result;
 }
 
 export function exportAllStudyData(): StudySprintBackup {
   return {
-    version: 3,
+    version: 4,
     exportedAt: new Date().toISOString(),
+    deviceId: getOrCreateDeviceId(),
     preferences: loadPreferences(),
     sessions: loadSessions(),
     tasks: loadTasks(),
@@ -475,23 +660,64 @@ export function exportAllStudyData(): StudySprintBackup {
     exams: loadExams(),
     schedule: loadSchedule(),
     resources: loadResources(),
+    distractions: loadDistractionEvents(),
     layout: loadDashboardLayout(),
   };
 }
 
-export function importAllStudyData(rawJson: string): { ok: boolean; error?: string } {
+export function importAllStudyData(
+  rawJson: string,
+  mode: 'merge' | 'replace' = 'merge'
+): { ok: boolean; error?: string } {
   try {
     const parsed = JSON.parse(rawJson) as Partial<StudySprintBackup>;
     if (!parsed || typeof parsed !== 'object' || !parsed.preferences || !Array.isArray(parsed.sessions)) {
       return { ok: false, error: 'Invalid StudySprint backup file.' };
     }
-    persistPreferences(parsed.preferences);
-    persistSessions(parsed.sessions);
-    if (Array.isArray(parsed.tasks)) persistTasks(parsed.tasks);
-    if (Array.isArray(parsed.topics)) persistTopics(parsed.topics);
-    if (Array.isArray(parsed.exams)) persistExams(parsed.exams);
-    if (Array.isArray(parsed.schedule)) persistSchedule(parsed.schedule);
-    if (Array.isArray(parsed.resources)) persistResources(parsed.resources);
+
+    if (mode === 'replace') {
+      persistPreferences(parsed.preferences);
+      persistSessions(parsed.sessions);
+      if (Array.isArray(parsed.tasks)) persistTasks(parsed.tasks);
+      if (Array.isArray(parsed.topics)) persistTopics(parsed.topics);
+      if (Array.isArray(parsed.exams)) persistExams(parsed.exams);
+      if (Array.isArray(parsed.schedule)) persistSchedule(parsed.schedule);
+      if (Array.isArray(parsed.resources)) persistResources(parsed.resources);
+      if (Array.isArray(parsed.distractions)) persistDistractionEvents(parsed.distractions);
+      if (parsed.layout) persistDashboardLayout(parsed.layout);
+      return { ok: true };
+    }
+
+    const localPrefs = loadPreferences();
+    const localPrefTime = localPrefs.updatedAt ? Date.parse(localPrefs.updatedAt) || 0 : 0;
+    const incPrefTime = parsed.preferences.updatedAt
+      ? Date.parse(parsed.preferences.updatedAt) || 0
+      : 0;
+    if (incPrefTime >= localPrefTime) {
+      persistPreferences(parsed.preferences);
+    }
+
+    persistSessions(mergeEntitiesByRevision(loadSessions(), parsed.sessions));
+    if (Array.isArray(parsed.tasks)) {
+      persistTasks(mergeAppendOnlyById(loadTasks(), parsed.tasks));
+    }
+    if (Array.isArray(parsed.topics)) {
+      persistTopics(mergeEntitiesByRevision(loadTopics(), parsed.topics));
+    }
+    if (Array.isArray(parsed.exams)) {
+      persistExams(mergeAppendOnlyById(loadExams(), parsed.exams));
+    }
+    if (Array.isArray(parsed.schedule)) {
+      persistSchedule(mergeEntitiesByRevision(loadSchedule(), parsed.schedule));
+    }
+    if (Array.isArray(parsed.resources)) {
+      persistResources(mergeAppendOnlyById(loadResources(), parsed.resources));
+    }
+    if (Array.isArray(parsed.distractions)) {
+      persistDistractionEvents(
+        mergeAppendOnlyById(loadDistractionEvents(), parsed.distractions)
+      );
+    }
     if (parsed.layout) persistDashboardLayout(parsed.layout);
     return { ok: true };
   } catch {

@@ -64,7 +64,6 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
       className={`pointer-events-none fixed z-40 flex max-w-sm flex-col gap-2 ${posClass}`}
       aria-live="polite"
     >
-      {/* Active Toast Stack */}
       <AnimatePresence>
         {toasts.map((t) => (
           <motion.div
@@ -89,7 +88,6 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
         ))}
       </AnimatePresence>
 
-      {/* Moveable Expandable Notification Tray Pill */}
       {(visibleAlerts.length > 0 || history.length > 0) && (
         <motion.div
           drag

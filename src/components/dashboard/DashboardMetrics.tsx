@@ -31,7 +31,6 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
       aria-label="Key study metrics"
       className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
     >
-      {/* 1. Today & Streak */}
       <GlassSurface
         variant="panel"
         accent="neutral"
@@ -61,7 +60,6 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
         </div>
       </GlassSurface>
 
-      {/* 2. Last 7 Days */}
       <GlassSurface
         variant="panel"
         accent="violet"
@@ -90,7 +88,6 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
         </p>
       </GlassSurface>
 
-      {/* 3. Weekly Goal */}
       <GlassSurface
         variant="panel"
         accent="blue"
@@ -156,7 +153,6 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
         )}
       </GlassSurface>
 
-      {/* 4. Weakest Subject */}
       <GlassSurface
         variant="panel"
         accent="neutral"

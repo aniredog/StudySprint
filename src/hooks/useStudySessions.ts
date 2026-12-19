@@ -5,7 +5,6 @@ import {
   persistSessions,
   sortSessionsNewestFirst,
 } from '../services/storage';
-import { createSampleSessions } from '../utils/studyStats';
 import type { ConfidenceRating, SessionType, StudyAttachment, StudySession } from '../types/study';
 
 export interface SessionInput {
@@ -22,9 +21,6 @@ export interface SessionInput {
   attachments?: StudyAttachment[];
 }
 
-/**
- * Centralized hook for study session CRUD, persistence, and sample data exploration.
- */
 export function useStudySessions() {
   const [sessions, setSessions] = useState<StudySession[]>(() => loadSessions());
   const [storageWarning, setStorageWarning] = useState<string | null>(null);
@@ -107,37 +103,19 @@ export function useStudySessions() {
     [commit, sessions]
   );
 
-  const loadSampleData = useCallback(
-    (trackedSubjects: string[]) => {
-      const samples = createSampleSessions(trackedSubjects);
-      const nonSample = sessions.filter((s) => !s.isSample);
-      commit([...samples, ...nonSample]);
-    },
-    [commit, sessions]
-  );
-
-  const clearSampleData = useCallback(() => {
-    commit(sessions.filter((s) => !s.isSample));
-  }, [commit, sessions]);
-
   const clearAllSessions = useCallback(() => {
     clearSessionsStorage();
     setSessions([]);
     setStorageWarning(null);
   }, []);
 
-  const hasSampleSessions = sessions.some((s) => s.isSample);
-
   return {
     sessions,
-    hasSampleSessions,
     storageWarning,
     addSession,
     updateSession,
     deleteSession,
     bulkDeleteSessions,
-    loadSampleData,
-    clearSampleData,
     clearAllSessions,
   };
 }

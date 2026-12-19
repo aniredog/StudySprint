@@ -9,17 +9,12 @@ import type { StudentPreferences } from '../types/study';
 
 export type { StudentPreferences as StudyPreferences };
 
-/**
- * Safely manages StudySprint 2.0 preferences, theme, effects, accessibility,
- * avatar, and notification settings in localStorage.
- */
 export function usePreferences() {
   const [preferences, setPreferences] = useState<StudentPreferences>(() =>
     loadPreferences()
   );
   const [storageWarning, setStorageWarning] = useState<string | null>(null);
 
-  // Sync theme, contrast, text-scale, and glass CSS variables to <html>
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;

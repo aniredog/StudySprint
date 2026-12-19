@@ -6,10 +6,6 @@ interface CinematicTransitionProps {
   children: React.ReactNode;
 }
 
-/**
- * Handles Scene 05: smooth fade, subtle scale-down, and blur handoff
- * from the intro emblem into the welcome environment.
- */
 export const CinematicTransition: React.FC<CinematicTransitionProps> = ({
   isTransitioning,
   children,

@@ -10,9 +10,6 @@ interface IntroSequenceProps {
   onSkip: () => void;
 }
 
-/**
- * Full-screen 5-scene opening sequence (~3.85s) with discreet Skip Intro control.
- */
 export const IntroSequence: React.FC<IntroSequenceProps> = ({ stage, onSkip }) => {
   const showWordmark = stage === 'wordmark' || stage === 'transition';
   const isTransitioning = stage === 'transition';
@@ -25,7 +22,6 @@ export const IntroSequence: React.FC<IntroSequenceProps> = ({ stage, onSkip }) =
       <CinematicTransition isTransitioning={isTransitioning}>
         <LogoAssembly stage={stage} />
 
-        {/* Scene 04: Wordmark & Tagline reveal */}
         <motion.div
           className="mt-7 flex flex-col items-center text-center"
           initial={{ opacity: 0, y: 12, filter: 'blur(6px)' }}
@@ -45,7 +41,6 @@ export const IntroSequence: React.FC<IntroSequenceProps> = ({ stage, onSkip }) =
         </motion.div>
       </CinematicTransition>
 
-      {/* Discreet Skip Intro option */}
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: stage === 'atmosphere' ? 0 : 1 }}

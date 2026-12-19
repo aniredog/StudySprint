@@ -40,7 +40,7 @@ export const SmartAlerts: React.FC<SmartAlertsProps> = ({ alerts }) => {
             <div
               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border ${iconWrap}`}
             >
-              <Icon className="h-4.5 w-4.5" />
+              <Icon className="h-[18px] w-[18px]" />
             </div>
             <div className="min-w-0">
               <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#A6AEC0]">

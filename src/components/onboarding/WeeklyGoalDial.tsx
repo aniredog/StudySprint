@@ -11,12 +11,6 @@ const MAX_HOURS = 80;
 const MIN_HOURS = 1;
 const HOURS_PER_REV = 12;
 
-/**
- * Interactive multi-revolution circular Weekly Goal Dial (1–80 hours).
- * - 12 primary clock hour positions around the dial
- * - Dragging clockwise crosses 12 -> 13 -> 24 -> ... up to 80 hours seamlessly
- * - Displays completed revolutions clearly via outer revolution pips & label
- */
 export const WeeklyGoalDial: React.FC<WeeklyGoalDialProps> = ({
   value,
   onChange,
@@ -65,7 +59,7 @@ export const WeeklyGoalDial: React.FC<WeeklyGoalDialProps> = ({
     lastAngleRef.current = deg;
     accumDegRef.current = 0;
 
-    // Snap within current revolution cleanly on click
+    // Snap to closest hour within the active 12h revolution
     const rawHour = Math.round((deg / 360) * HOURS_PER_REV);
     const hourInRev = rawHour === 0 ? 12 : rawHour;
     const next = clampHours(completedRevolutions * HOURS_PER_REV + hourInRev);
@@ -79,14 +73,14 @@ export const WeeklyGoalDial: React.FC<WeeklyGoalDialProps> = ({
       const deg = getAngleFromPointer(e.clientX, e.clientY);
       let delta = deg - lastAngleRef.current;
 
-      // Handle 360 <-> 0 wrap-around smoothly
+      // Handle 0/360 degree boundary while dragging
       if (delta > 180) delta -= 360;
       if (delta < -180) delta += 360;
 
       lastAngleRef.current = deg;
       accumDegRef.current += delta;
 
-      const degPerHour = 360 / HOURS_PER_REV; // 30 degrees per hour (1:1 with cursor)
+      const degPerHour = 360 / HOURS_PER_REV;
       const steps = Math.trunc(accumDegRef.current / degPerHour);
       if (steps !== 0) {
         accumDegRef.current -= steps * degPerHour;
@@ -155,7 +149,6 @@ export const WeeklyGoalDial: React.FC<WeeklyGoalDialProps> = ({
       </div>
 
       <div className="flex flex-col items-center gap-5 sm:flex-row sm:justify-between">
-        {/* Circular 12-Hour Multi-Revolution Dial */}
         <div className="relative flex items-center justify-center">
           <svg
             ref={svgRef}
@@ -181,7 +174,6 @@ export const WeeklyGoalDial: React.FC<WeeklyGoalDialProps> = ({
               </linearGradient>
             </defs>
 
-            {/* Outer track */}
             <circle
               cx={cx}
               cy={cy}
@@ -191,7 +183,6 @@ export const WeeklyGoalDial: React.FC<WeeklyGoalDialProps> = ({
               strokeWidth="12"
             />
 
-            {/* Completed revolution subtle inner ring */}
             {completedRevolutions > 0 && (
               <circle
                 cx={cx}
@@ -204,7 +195,6 @@ export const WeeklyGoalDial: React.FC<WeeklyGoalDialProps> = ({
               />
             )}
 
-            {/* Active progress arc */}
             <circle
               cx={cx}
               cy={cy}
@@ -217,7 +207,6 @@ export const WeeklyGoalDial: React.FC<WeeklyGoalDialProps> = ({
               transform={`rotate(-90 ${cx} ${cy})`}
             />
 
-            {/* 12 primary hour markers */}
             {Array.from({ length: 12 }, (_, idx) => {
               const hr = idx + 1;
               const rad = (((hr / 12) * 360 - 90) * Math.PI) / 180;
@@ -238,7 +227,6 @@ export const WeeklyGoalDial: React.FC<WeeklyGoalDialProps> = ({
               );
             })}
 
-            {/* Center readout */}
             <text
               x={cx}
               y={cy - 4}
@@ -256,7 +244,6 @@ export const WeeklyGoalDial: React.FC<WeeklyGoalDialProps> = ({
               Rev {completedRevolutions + 1} · / wk
             </text>
 
-            {/* Draggable handle */}
             <circle
               cx={knobX}
               cy={knobY}
@@ -268,7 +255,6 @@ export const WeeklyGoalDial: React.FC<WeeklyGoalDialProps> = ({
           </svg>
         </div>
 
-        {/* Precision Controls + Revolution Indicators */}
         <div className="flex flex-1 flex-col items-center gap-3 sm:items-start">
           <div className="glass-input inline-flex items-center rounded-xl p-1">
             <button

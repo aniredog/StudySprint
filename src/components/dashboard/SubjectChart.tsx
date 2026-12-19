@@ -34,7 +34,7 @@ const CustomChartTooltip: React.FC<CustomTooltipProps> = ({ active, payload }) =
 
   return (
     <div className="glass-floating rounded-2xl px-3.5 py-2.5 text-xs shadow-xl">
-      <p className="font-semibold text-[#F4F5FA] text-[#F4F5FC]">{item.subject}</p>
+      <p className="font-semibold text-[#F4F5FC]">{item.subject}</p>
       <div className="mt-1 space-y-0.5 text-[#A6AEC0]">
         <p>
           Time:{' '}
@@ -97,7 +97,7 @@ export const SubjectChart: React.FC<SubjectChartProps> = ({
             No study sessions recorded yet
           </p>
           <p className="mt-1 max-w-sm text-xs leading-relaxed text-[#A6AEC0]">
-            Log your first session to visualize subject-wise study time, or load clearly marked sample data to preview the chart.
+            Log your first session to visualize subject-wise study time, or load demo data to preview the chart.
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
             <GlassButton variant="primary" size="sm" onClick={onLogSession}>

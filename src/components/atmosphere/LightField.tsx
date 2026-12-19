@@ -9,12 +9,6 @@ interface LightFieldProps {
   smoothY: MotionValue<number>;
 }
 
-/**
- * Volumetric cosmic cloud & white-purple-black space lighting:
- * - Organic SVG white nebula cloud formations in deep space
- * - Rich purple (#8878F5) & electric icy-blue (#77A8FF) atmospheric illumination
- * - Multi-layer pointer-driven 3D parallax
- */
 export const LightField: React.FC<LightFieldProps> = ({
   intensity = 'normal',
   sweepKey,
@@ -34,7 +28,6 @@ export const LightField: React.FC<LightFieldProps> = ({
 
   return (
     <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
-      {/* Organic SVG White Nebula Cloud Formations */}
       <motion.div
         className={
           reducedMotion ? 'absolute -inset-12' : 'absolute -inset-12 animate-ambient-primary'
@@ -87,7 +80,6 @@ export const LightField: React.FC<LightFieldProps> = ({
         </svg>
       </motion.div>
 
-      {/* Left-side violet & soft-white corner cloud illumination */}
       <motion.div
         className={
           reducedMotion ? 'absolute -inset-8' : 'absolute -inset-8 animate-ambient-primary'
@@ -104,7 +96,6 @@ export const LightField: React.FC<LightFieldProps> = ({
         }}
       />
 
-      {/* Right-side icy-blue & white cosmic rim lighting */}
       <motion.div
         className={
           reducedMotion ? 'absolute -inset-8' : 'absolute -inset-8 animate-ambient-secondary'
@@ -121,7 +112,6 @@ export const LightField: React.FC<LightFieldProps> = ({
         }}
       />
 
-      {/* Gentle light sweep during major transitions */}
       {!reducedMotion && sweepKey !== undefined && (
         <motion.div
           key={sweepKey}

@@ -16,10 +16,6 @@ interface EntryPathCardProps {
   onSelect: () => void;
 }
 
-/**
- * Selectable frosted-glass entry path card with distinct violet or icy-blue
- * hover illumination, gentle upward lift, and keyboard/touch accessibility.
- */
 export const EntryPathCard: React.FC<EntryPathCardProps> = ({
   accent,
   icon: Icon,
@@ -51,7 +47,6 @@ export const EntryPathCard: React.FC<EntryPathCardProps> = ({
       whileHover={reducedMotion ? undefined : { y: -4 }}
       transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
     >
-      {/* Accent atmospheric halo behind card on hover */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -inset-4 -z-10 rounded-[32px] opacity-35 blur-2xl transition-opacity duration-300 group-hover:opacity-90 group-focus-within:opacity-90"

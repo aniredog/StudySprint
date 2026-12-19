@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Check, Trash2, Upload } from 'lucide-react';
 
-export interface AvatarPreset {
+interface AvatarPreset {
   id: string;
   label: string;
   bg: string;
@@ -9,7 +9,7 @@ export interface AvatarPreset {
   secondary: string;
 }
 
-export const AVATAR_PRESETS: AvatarPreset[] = [
+const AVATAR_PRESETS: AvatarPreset[] = [
   { id: 'prism-violet', label: 'Prism', bg: '#181434', accent: '#8878F5', secondary: '#C6BCFF' },
   { id: 'orbital-blue', label: 'Orbital', bg: '#101D38', accent: '#77A8FF', secondary: '#B6D4FF' },
   { id: 'aurora-crest', label: 'Aurora', bg: '#141B30', accent: '#A598FF', secondary: '#6EE7B7' },
@@ -150,7 +150,6 @@ export const AvatarPicker: React.FC<AvatarPickerProps> = ({
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        {/* Live preview */}
         <AvatarGraphic
           avatarId={avatarId}
           customAvatarDataUrl={customAvatarDataUrl}

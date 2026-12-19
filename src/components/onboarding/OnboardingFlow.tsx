@@ -132,7 +132,6 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
           interactiveHighlight={!reducedMotion}
           className="p-6 sm:p-9"
         >
-          {/* Progression header */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-5">
             <div className="flex items-center gap-2.5">
               <StudySprintLogo size={28} activated />

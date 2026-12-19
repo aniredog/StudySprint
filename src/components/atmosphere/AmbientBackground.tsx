@@ -15,15 +15,6 @@ interface AmbientBackgroundProps {
   effects?: EffectsSettings;
 }
 
-/**
- * Multi-Layer 3D Space Environment:
- * 0. Theme-aware deep space base (Midnight Space / Purple Nebula / Minimal Dark / Light)
- * 1. Distant starfield (very slow parallax)
- * 2. Mid-distance translucent glass ribbons & orbital trails
- * 3. Procedural Canvas white & pale-violet nebula clouds drifting inward from corners
- * 4. Corner rim lighting & transition light sweep
- * 5. Restrained depth vignette
- */
 export const AmbientBackground: React.FC<AmbientBackgroundProps> = ({
   intensity = 'normal',
   sweepKey,
@@ -55,12 +46,10 @@ export const AmbientBackground: React.FC<AmbientBackgroundProps> = ({
       style={{ backgroundColor: 'var(--bg-main)' }}
       aria-hidden="true"
     >
-      {/* Layer 0: Deep space base */}
       <div className="absolute inset-0" style={{ background: baseBgGradient }} />
 
       {!isMinimalDark && !isLight && (
         <>
-          {/* Layer 0.5: Deep space white/violet nebula cloud backdrop with 3D parallax */}
           <motion.div
             className="absolute -inset-6 bg-cover bg-center bg-no-repeat"
             style={{
@@ -72,21 +61,18 @@ export const AmbientBackground: React.FC<AmbientBackgroundProps> = ({
             }}
           />
 
-          {/* Layer 1: Distant stars (slowest parallax) */}
           <StarField
             smoothX={smoothX}
             smoothY={smoothY}
             reducedMotion={reducedMotion}
           />
 
-          {/* Layer 2: Mid-distance flowing translucent glass ribbons */}
           <SpatialRibbons
             smoothX={smoothX}
             smoothY={smoothY}
             reducedMotion={reducedMotion}
           />
 
-          {/* Layer 3: Procedural organic white & pale-violet nebula clouds */}
           <NebulaCanvas
             smoothX={smoothX}
             smoothY={smoothY}
@@ -96,7 +82,6 @@ export const AmbientBackground: React.FC<AmbientBackgroundProps> = ({
             isLightTheme={isLight}
           />
 
-          {/* Layer 4: Corner illumination & transition sweep */}
           <LightField
             intensity={intensity}
             sweepKey={sweepKey}
@@ -105,7 +90,6 @@ export const AmbientBackground: React.FC<AmbientBackgroundProps> = ({
             smoothY={smoothY}
           />
 
-          {/* Layer 5: Restrained cinematic depth vignette */}
           <div
             className="absolute inset-0"
             style={{

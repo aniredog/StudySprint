@@ -16,10 +16,6 @@ interface GlassSurfaceProps extends React.HTMLAttributes<HTMLDivElement> {
 
 const TILT_SPRING = { stiffness: 180, damping: 24, mass: 0.6 };
 
-/**
- * Multi-layered frosted-glass surface with masked gradient border,
- * illuminated side edges, optional 3D tilt, and zero-rerender specular reflection.
- */
 export const GlassSurface: React.FC<GlassSurfaceProps> = ({
   variant = 'panel',
   accent = 'neutral',
@@ -133,10 +129,8 @@ export const GlassSurface: React.FC<GlassSurfaceProps> = ({
       className={`${variantClasses} overflow-hidden transition-shadow duration-300 ${className}`}
       {...(rest as Record<string, unknown>)}
     >
-      {/* Subtle moving sheen reflection on hover */}
       {variant === 'panel' && <div aria-hidden="true" className="glass-sheen-sweep" />}
 
-      {/* Illuminated side-edge light filament */}
       {variant === 'panel' && edgeHighlightGradient && (
         <div
           aria-hidden="true"
@@ -147,7 +141,6 @@ export const GlassSurface: React.FC<GlassSurfaceProps> = ({
         />
       )}
 
-      {/* Pointer-responsive specular refraction highlight */}
       {interactiveHighlight && (
         <motion.div
           aria-hidden="true"

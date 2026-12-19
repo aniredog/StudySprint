@@ -12,10 +12,6 @@ interface GlassNumberInputProps {
   className?: string;
 }
 
-/**
- * Custom frosted-glass numeric stepper with smooth press-and-hold auto-repeat
- * and zero native browser spinner flicker.
- */
 export const GlassNumberInput: React.FC<GlassNumberInputProps> = ({
   id,
   value,

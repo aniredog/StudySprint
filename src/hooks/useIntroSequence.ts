@@ -1,22 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 export type IntroStage =
-  | 'atmosphere'  // 0.0s - 0.4s: Darkness + subtle ambient glow
-  | 'assembly'    // 0.4s - 1.5s: 4-corner curved logo entry
-  | 'activation'  // 1.5s - 2.2s: Magnetic snap, violet pulse, bloom
-  | 'wordmark'    // 2.2s - 2.8s: StudySprint + tagline reveal
-  | 'transition'  // 2.8s - 3.85s: Light sweep & transition to welcome
-  | 'complete';   // 3.85s+: Welcome screen active
+  | 'atmosphere'
+  | 'assembly'
+  | 'activation'
+  | 'wordmark'
+  | 'transition'
+  | 'complete';
 
 interface UseIntroSequenceOptions {
   reducedMotion: boolean;
   skipInitially?: boolean;
 }
 
-/**
- * Coordinates the 5-scene (~3.85s) cinematic opening timeline
- * with clean timer disposal, skip support, and reduced-motion accessibility.
- */
 export function useIntroSequence({
   reducedMotion,
   skipInitially = false,

@@ -476,7 +476,6 @@ const SessionModalContent: React.FC<SessionModalProps> = ({
             />
           </div>
 
-          {/* Session Type, Planned Duration, Difficulty & Tags */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="space-y-1">
               <label htmlFor="session-type" className="text-[11px] text-[#A6AEC0]">
@@ -561,7 +560,6 @@ const SessionModalContent: React.FC<SessionModalProps> = ({
             />
           </div>
 
-          {/* Resource Attachments */}
           <div className="space-y-2 rounded-2xl border border-white/10 bg-[#080A12]/40 p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F4F5FC]">

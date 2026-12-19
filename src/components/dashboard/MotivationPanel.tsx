@@ -67,7 +67,7 @@ export const MotivationPanel: React.FC<MotivationPanelProps> = ({
 
       <p className="mt-3 text-sm leading-relaxed text-[#F4F5FC]">{message}</p>
 
-      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-2">
         {milestones.map((m) => (
           <div
             key={m.label}

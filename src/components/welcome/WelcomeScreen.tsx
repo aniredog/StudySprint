@@ -15,11 +15,6 @@ interface WelcomeScreenProps {
   onReplayIntro: () => void;
 }
 
-/**
- * Separate Welcome & Entry-Selection Screen integrated into the 3D spatial environment.
- * Presents the StudySprint orbital emblem, "Your journey starts here.",
- * two edge-lit 3D-tilting frosted-glass paths, and a 1-click "Explore sample dashboard" option.
- */
 export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   preferences,
   reducedMotion,
@@ -31,7 +26,6 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   const hasSavedProfile = preferences.onboardingCompleted;
   const { smoothX, smoothY } = useSpatialParallax(!reducedMotion);
 
-  // Gentle foreground camera parallax so controls remain crisp and clickable
   const fgX = useTransform(smoothX, [-1, 1], [-8, 8]);
   const fgY = useTransform(smoothY, [-1, 1], [-6, 6]);
 
@@ -65,7 +59,6 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
         className="w-full max-w-[840px]"
         style={reducedMotion ? undefined : { x: fgX, y: fgY }}
       >
-        {/* Brand Emblem & Headline Composition matching reference */}
         <header className="flex flex-col items-center text-center">
           <div className="relative flex flex-col items-center">
             <StudySprintLogo
@@ -92,7 +85,6 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             </span>
           </h1>
 
-          {/* Restrained 4-point star sparkle divider */}
           <div
             aria-hidden="true"
             className="mt-3.5 flex items-center justify-center gap-3"
@@ -109,7 +101,6 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           </div>
         </header>
 
-        {/* Two Distinct 3D Edge-Lit Glass Panels */}
         <section
           aria-label="Choose how to begin"
           className="mt-8 grid grid-cols-1 gap-5 md:mt-9 md:grid-cols-2 md:gap-7"
@@ -138,7 +129,6 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           />
         </section>
 
-        {/* Sample Dashboard Action + Local-Only Privacy Footer */}
         <footer className="mt-8 flex flex-col items-center gap-3.5 text-center">
           <div className="flex flex-wrap items-center justify-center gap-3">
             <button

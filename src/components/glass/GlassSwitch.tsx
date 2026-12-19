@@ -8,9 +8,6 @@ interface GlassSwitchProps {
   disabled?: boolean;
 }
 
-/**
- * Modern frosted-glass toggle switch replacing native OS checkboxes.
- */
 export const GlassSwitch: React.FC<GlassSwitchProps> = ({
   checked,
   onChange,
@@ -34,7 +31,7 @@ export const GlassSwitch: React.FC<GlassSwitchProps> = ({
       <motion.span
         layout
         transition={{ type: 'spring', stiffness: 500, damping: 32 }}
-        className={`block h-4.5 w-4.5 rounded-full bg-white shadow-[0_2px_6px_rgba(0,0,0,0.45)] ${
+        className={`block h-[18px] w-[18px] rounded-full bg-white shadow-[0_2px_6px_rgba(0,0,0,0.45)] ${
           checked ? 'translate-x-5' : 'translate-x-0'
         }`}
       />

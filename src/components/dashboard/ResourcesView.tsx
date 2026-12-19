@@ -12,7 +12,14 @@ import {
 import { GlassSurface } from '../glass/GlassSurface';
 import { GlassButton } from '../glass/GlassButton';
 import { GlassSelect } from '../glass/GlassSelect';
-import { loadResources, persistResources } from '../../services/storage';
+import {
+  appendDistractionEvent,
+  loadResources,
+  loadShieldPolicy,
+  loadTimerState,
+  persistResources,
+} from '../../services/storage';
+import { evaluateUrlAgainstPolicy } from '../../services/shieldEngine';
 import type { StudyResource } from '../../types/study';
 
 interface ResourcesViewProps {
@@ -205,7 +212,6 @@ export const ResourcesView: React.FC<ResourcesViewProps> = ({
         </form>
       )}
 
-      {/* Search & Filter */}
       <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-12">
         <div className="relative sm:col-span-6">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A6AEC0]" />
@@ -292,6 +298,22 @@ export const ResourcesView: React.FC<ResourcesViewProps> = ({
                     href={res.url}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={(e) => {
+                      const policy = loadShieldPolicy();
+                      const timer = loadTimerState();
+                      const verdict = evaluateUrlAgainstPolicy(res.url, policy, {
+                        isFocusActive: Boolean(timer?.isRunning && timer.mode === 'focus'),
+                      });
+                      if (!verdict.allowed) {
+                        e.preventDefault();
+                        appendDistractionEvent({
+                          source: 'shield-block',
+                          target: res.url,
+                          reason: verdict.reason,
+                        });
+                        onNotify(`Focus Shield blocked link: ${verdict.reason}`);
+                      }
+                    }}
                     className="inline-flex items-center gap-1.5 text-xs font-medium text-[#77A8FF] hover:underline"
                   >
                     <span>Open {res.type === 'video' ? 'video' : 'link'}</span>

@@ -1,10 +1,8 @@
 import { useEffect } from 'react';
 import { MotionValue, useMotionValue, useSpring } from 'framer-motion';
 
-export interface SpatialParallaxValues {
-  /** Normalized smooth pointer X (-1 to 1) */
+interface SpatialParallaxValues {
   smoothX: MotionValue<number>;
-  /** Normalized smooth pointer Y (-1 to 1) */
   smoothY: MotionValue<number>;
 }
 
@@ -14,10 +12,6 @@ const SPRING_CONFIG = {
   mass: 0.7,
 };
 
-/**
- * Tracks pointer position using Framer Motion MotionValues + Springs
- * for 60-120fps GPU-friendly 3D parallax with zero React re-renders.
- */
 export function useSpatialParallax(
   enabled: boolean,
   intensity = 1

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 
-export interface GlassSelectOption {
+interface GlassSelectOption {
   value: string;
   label: string;
 }
@@ -16,10 +16,6 @@ interface GlassSelectProps {
   size?: 'sm' | 'md';
 }
 
-/**
- * Custom frosted-glass select dropdown replacing native OS <select> menus
- * so options, borders, and hover states stay luminous and readable across themes.
- */
 export const GlassSelect: React.FC<GlassSelectProps> = ({
   id,
   value,

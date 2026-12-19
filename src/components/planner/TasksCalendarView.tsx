@@ -144,7 +144,6 @@ export const TasksCalendarView: React.FC<TasksCalendarViewProps> = ({
 
   return (
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-      {/* To-Do Task List */}
       <GlassSurface
         variant="panel"
         accent="violet"
@@ -174,35 +173,41 @@ export const TasksCalendarView: React.FC<TasksCalendarViewProps> = ({
             maxLength={90}
             className="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs text-[#F4F5FC] placeholder:text-[#A6AEC0]/60 sm:text-sm"
           />
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <GlassSelect
-              value={subject}
-              onChange={setSubject}
-              ariaLabel="Task subject"
-              size="sm"
-              options={(subjects.length ? subjects : ['Mathematics']).map((s) => ({
-                value: s,
-                label: s,
-              }))}
-            />
-            <input
-              type="date"
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
-              aria-label="Task due date"
-              className="glass-input rounded-xl px-2.5 py-2 text-xs text-[#F4F5FC] [color-scheme:dark]"
-            />
-            <GlassSelect
-              value={priority}
-              onChange={(v) => setPriority(v as StudyTask['priority'])}
-              ariaLabel="Task priority"
-              size="sm"
-              options={[
-                { value: 'low', label: 'Low priority' },
-                { value: 'medium', label: 'Medium' },
-                { value: 'high', label: 'High priority' },
-              ]}
-            />
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+            <div className="sm:col-span-4">
+              <GlassSelect
+                value={subject}
+                onChange={setSubject}
+                ariaLabel="Task subject"
+                size="sm"
+                options={(subjects.length ? subjects : ['Mathematics']).map((s) => ({
+                  value: s,
+                  label: s,
+                }))}
+              />
+            </div>
+            <div className="sm:col-span-5">
+              <input
+                type="date"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+                aria-label="Task due date"
+                className="glass-input w-full rounded-xl px-2.5 py-2 text-xs text-[#F4F5FC] [color-scheme:dark]"
+              />
+            </div>
+            <div className="sm:col-span-3">
+              <GlassSelect
+                value={priority}
+                onChange={(v) => setPriority(v as StudyTask['priority'])}
+                ariaLabel="Task priority"
+                size="sm"
+                options={[
+                  { value: 'low', label: 'Low' },
+                  { value: 'medium', label: 'Medium' },
+                  { value: 'high', label: 'High' },
+                ]}
+              />
+            </div>
           </div>
           <GlassButton type="submit" variant="primary" size="sm" className="w-full">
             <Plus className="h-3.5 w-3.5" />
@@ -245,9 +250,9 @@ export const TasksCalendarView: React.FC<TasksCalendarViewProps> = ({
                   className="mt-0.5 shrink-0 text-[#9E92FA] hover:text-[#77A8FF]"
                 >
                   {task.completed ? (
-                    <CheckCircle2 className="h-4.5 w-4.5 text-emerald-400" />
+                    <CheckCircle2 className="h-[18px] w-[18px] text-emerald-400" />
                   ) : (
-                    <Circle className="h-4.5 w-4.5" />
+                    <Circle className="h-[18px] w-[18px]" />
                   )}
                 </button>
                 <div className="min-w-0 flex-1">
@@ -290,7 +295,6 @@ export const TasksCalendarView: React.FC<TasksCalendarViewProps> = ({
         </ul>
       </GlassSurface>
 
-      {/* Interactive Monthly Study Calendar */}
       <GlassSurface
         variant="panel"
         accent="blue"
@@ -393,7 +397,6 @@ export const TasksCalendarView: React.FC<TasksCalendarViewProps> = ({
           })}
         </div>
 
-        {/* Selected Day Agenda */}
         <div className="mt-5 rounded-2xl border border-white/10 bg-[#080A12]/50 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>

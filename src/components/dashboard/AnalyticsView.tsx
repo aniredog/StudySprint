@@ -15,6 +15,9 @@ import { GlassSurface } from '../glass/GlassSurface';
 import { GlassButton } from '../glass/GlassButton';
 import { SubjectChart } from './SubjectChart';
 import { LearningReportsCard } from './LearningReportsCard';
+import { FocusHeatmap } from './FocusHeatmap';
+import { WellbeingReportCard } from './WellbeingReportCard';
+import { loadDistractionEvents, loadSchedule } from '../../services/storage';
 import {
   diffDaysBetween,
   formatMinutesToHoursAndMinutes,
@@ -76,6 +79,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
   onEnterDemo,
 }) => {
   const [range, setRange] = useState<RangeOption>('7d');
+  const [schedule] = useState(() => loadSchedule());
+  const [distractions] = useState(() => loadDistractionEvents());
 
   const filteredSessions = useMemo(() => {
     if (range === 'all') return sessions;
@@ -110,7 +115,6 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Range Filter Header */}
       <GlassSurface variant="panel" className="p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -141,7 +145,6 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
         </div>
       </GlassSurface>
 
-      {/* Subject Distribution */}
       <SubjectChart
         breakdown={breakdown}
         hasAnySessions={filteredSessions.length > 0}
@@ -150,7 +153,6 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
         onLoadSampleData={onEnterDemo}
       />
 
-      {/* Daily Study Trend & Confidence Trend */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <GlassSurface
           variant="panel"
@@ -233,7 +235,6 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
           )}
         </GlassSurface>
 
-        {/* Confidence Trend */}
         <GlassSurface
           variant="panel"
           interactiveHighlight={!reducedMotion}
@@ -301,6 +302,15 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
           )}
         </GlassSurface>
       </div>
+
+      <WellbeingReportCard
+        sessions={sessions}
+        schedule={schedule}
+        distractions={distractions}
+        reducedMotion={reducedMotion}
+      />
+
+      <FocusHeatmap sessions={sessions} reducedMotion={reducedMotion} />
 
       <LearningReportsCard
         sessions={sessions}

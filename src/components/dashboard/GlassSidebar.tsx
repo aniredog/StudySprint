@@ -11,10 +11,12 @@ import {
   LogOut,
   MoreHorizontal,
   Settings,
+  Shield,
   SlidersHorizontal,
   Target,
   Timer,
   X,
+  Youtube,
 } from 'lucide-react';
 import { StudySprintLogo } from '../branding/StudySprintLogo';
 import { GlassSurface } from '../glass/GlassSurface';
@@ -29,6 +31,8 @@ export type DashboardSection =
   | 'sessions'
   | 'goals'
   | 'resources'
+  | 'shield'
+  | 'youtube-study'
   | 'settings';
 
 interface GlassSidebarProps {
@@ -42,14 +46,10 @@ interface GlassSidebarProps {
   onBackToEntry: () => void;
 }
 
-/**
- * CodeXr Glassy Sidebar v20-inspired collapsible navigation rail on desktop
- * and compact frosted-glass navigation tabs on mobile/tablet.
- */
 export const GlassSidebar: React.FC<GlassSidebarProps> = ({
   activeSection,
   displayName,
-  avatarId = 'orbit-1',
+  avatarId = 'prism-violet',
   customAvatarDataUrl,
   logoVariant = 'dark',
   onSelectSection,
@@ -72,12 +72,13 @@ export const GlassSidebar: React.FC<GlassSidebarProps> = ({
     { id: 'sessions', label: 'Sessions', icon: History },
     { id: 'goals', label: 'Goals & Insights', icon: Target },
     { id: 'resources', label: 'Resources', icon: BookOpen },
+    { id: 'shield', label: 'Focus Shield', icon: Shield },
+    { id: 'youtube-study', label: 'YouTube Study', icon: Youtube },
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
 
   return (
     <>
-      {/* Desktop collapsible glass rail */}
       <aside
         aria-label="Primary navigation"
         className={`hidden shrink-0 lg:block transition-[width] duration-300 ${
@@ -175,10 +176,9 @@ export const GlassSidebar: React.FC<GlassSidebarProps> = ({
         </div>
       </aside>
 
-      {/* Mobile App-Like Fixed Bottom Navigation Bar */}
       <nav
         aria-label="Mobile dashboard navigation"
-        className="fixed bottom-3 left-3 right-3 z-40 rounded-2xl border border-white/18 bg-[#0A0E1C]/88 p-1.5 shadow-[0_16px_40px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-2xl lg:hidden"
+        className="fixed bottom-3 left-3 right-3 z-50 rounded-2xl border border-white/18 bg-[#0A0E1C]/88 p-1.5 shadow-[0_16px_40px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-2xl lg:hidden"
       >
         <div className="grid grid-cols-5 gap-1">
           {[
@@ -216,7 +216,7 @@ export const GlassSidebar: React.FC<GlassSidebarProps> = ({
             aria-expanded={mobileMoreOpen}
             className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-[10px] font-medium transition-all ${
               mobileMoreOpen ||
-              ['analytics', 'goals', 'resources', 'settings'].includes(activeSection)
+              ['subjects', 'analytics', 'goals', 'resources', 'shield', 'youtube-study', 'settings'].includes(activeSection)
                 ? 'bg-gradient-to-b from-[#8878F5]/30 to-[#77A8FF]/18 text-[#F4F5FC]'
                 : 'text-[#A6AEC0] hover:text-[#F4F5FC]'
             }`}
@@ -233,6 +233,8 @@ export const GlassSidebar: React.FC<GlassSidebarProps> = ({
               { id: 'analytics' as DashboardSection, label: 'Analytics', icon: BarChart3 },
               { id: 'goals' as DashboardSection, label: 'Goals & Insights', icon: Target },
               { id: 'resources' as DashboardSection, label: 'Resources', icon: BookOpen },
+              { id: 'shield' as DashboardSection, label: 'Focus Shield', icon: Shield },
+              { id: 'youtube-study' as DashboardSection, label: 'YouTube Study', icon: Youtube },
               { id: 'settings' as DashboardSection, label: 'Settings', icon: Settings },
             ].map((item) => {
               const Icon = item.icon;

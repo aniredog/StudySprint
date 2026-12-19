@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "StudySprint Focus Shield Companion",
+  "version": "1.0.0",
+  "description": "Enforces StudySprint Focus Shield website rules, allowlists, and YouTube Study Mode distraction removal.",
+  "permissions": [
+    "declarativeNetRequest",
+    "storage"
+  ],
+  "host_permissions": [
+    "http://localhost/*/*",
+    "http://127.0.0.1/*/*",
+    "https://www.youtube.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": ["bridge.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "js": ["youtube-study.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

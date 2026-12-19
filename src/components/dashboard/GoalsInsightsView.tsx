@@ -65,7 +65,6 @@ export const GoalsInsightsView: React.FC<GoalsInsightsViewProps> = ({
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Weekly Goal Configurator */}
         <GlassSurface
           variant="panel"
           accent="blue"
@@ -123,7 +122,6 @@ export const GoalsInsightsView: React.FC<GoalsInsightsViewProps> = ({
           </form>
         </GlassSurface>
 
-        {/* Data-Driven Study Insights */}
         <GlassSurface
           variant="panel"
           accent="violet"

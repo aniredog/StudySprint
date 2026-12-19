@@ -53,7 +53,7 @@ export const App: React.FC = () => {
   const [onboardingNotice, setOnboardingNotice] = useState<string | null>(null);
   const [transitionSweep, setTransitionSweep] = useState(0);
 
-  // Completely isolated in-memory Demo Mode state (never touches real localStorage)
+  // Demo mode stays in memory so saved sessions are untouched
   const [isDemoMode, setIsDemoMode] = useState(false);
   const [demoPreferences, setDemoPreferences] =
     useState<StudentPreferences>(DEMO_PREFERENCES);
@@ -119,7 +119,6 @@ export const App: React.FC = () => {
         return;
       }
 
-      // Automatically register custom subjects into tracked preferences if new
       if (!preferences.subjects.includes(input.subject.trim())) {
         savePreferences({
           displayName: preferences.displayName,

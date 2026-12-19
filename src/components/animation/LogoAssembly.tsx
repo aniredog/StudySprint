@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import type { SegmentId } from '../branding/LogoSegment';
 import type { IntroStage } from '../../hooks/useIntroSequence';
+
+type QuadrantId = 'topLeft' | 'topRight' | 'bottomLeft' | 'bottomRight';
 
 interface LogoAssemblyProps {
   stage: IntroStage;
@@ -14,7 +15,7 @@ function getEmblemSize(viewportWidth: number): number {
 }
 
 const QUADRANT_CLIPS: Record<
-  SegmentId,
+  QuadrantId,
   { clipPath: string; glowColor: string; delay: number }
 > = {
   topLeft: {
@@ -39,13 +40,6 @@ const QUADRANT_CLIPS: Record<
   },
 };
 
-/**
- * Scene 02 & Scene 03:
- * Splits the actual Eastern Dragon emblem into 4 true quadrant pieces that
- * fly in from the 4 screen corners along curved trajectories, converge with a
- * magnetic snap, trigger an expanding celestial shockwave + starlight sweep,
- * and lock into the unified StudySprint emblem.
- */
 export const LogoAssembly: React.FC<LogoAssemblyProps> = ({ stage }) => {
   const [viewport, setViewport] = useState(() => ({
     width: typeof window !== 'undefined' ? window.innerWidth : 1280,
@@ -69,7 +63,7 @@ export const LogoAssembly: React.FC<LogoAssemblyProps> = ({ stage }) => {
 
   const trajectories = useMemo<
     Record<
-      SegmentId,
+      QuadrantId,
       { x: number[]; y: number[]; rotate: number[]; scale: number[]; delay: number }
     >
   >(
@@ -112,7 +106,6 @@ export const LogoAssembly: React.FC<LogoAssemblyProps> = ({ stage }) => {
 
   return (
     <div className="relative flex items-center justify-center">
-      {/* Cosmic violet-blue activation bloom */}
       <motion.div
         aria-hidden="true"
         className="pointer-events-none absolute rounded-full"
@@ -132,7 +125,6 @@ export const LogoAssembly: React.FC<LogoAssemblyProps> = ({ stage }) => {
         transition={{ duration: 0.88, ease: [0.22, 1, 0.36, 1] }}
       />
 
-      {/* Expanding celestial shockwave ring on magnetic lock */}
       <motion.div
         aria-hidden="true"
         className="pointer-events-none absolute rounded-full border border-[#B7ADFF]/65"
@@ -146,7 +138,6 @@ export const LogoAssembly: React.FC<LogoAssemblyProps> = ({ stage }) => {
         transition={{ duration: 0.95, ease: [0.16, 1, 0.3, 1] }}
       />
 
-      {/* Rotating orbital celestial ring */}
       <motion.div
         aria-hidden="true"
         className="pointer-events-none absolute rounded-full border border-[#77A8FF]/35"
@@ -160,7 +151,6 @@ export const LogoAssembly: React.FC<LogoAssemblyProps> = ({ stage }) => {
         transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
       />
 
-      {/* Magnetic assembly snap container */}
       <motion.div
         className="relative flex items-center justify-center rounded-full"
         style={{ width: size, height: size }}
@@ -171,10 +161,9 @@ export const LogoAssembly: React.FC<LogoAssemblyProps> = ({ stage }) => {
           ease: [0.22, 1, 0.36, 1],
         }}
         role="img"
-        aria-label="StudySprint Eastern Dragon emblem assembling"
+        aria-label="StudySprint emblem assembling"
       >
-        {/* 4 actual quadrant pieces of the Eastern Dragon logo */}
-        {(['topLeft', 'topRight', 'bottomLeft', 'bottomRight'] as SegmentId[]).map(
+        {(['topLeft', 'topRight', 'bottomLeft', 'bottomRight'] as QuadrantId[]).map(
           (id) => {
             const path = trajectories[id];
             const quad = QUADRANT_CLIPS[id];
@@ -228,7 +217,6 @@ export const LogoAssembly: React.FC<LogoAssemblyProps> = ({ stage }) => {
           }
         )}
 
-        {/* Luminous circular bezel + diagonal glass light sweep after assembly */}
         <motion.div
           className="pointer-events-none absolute inset-0 overflow-hidden rounded-full border border-white/30 shadow-[0_0_28px_rgba(136,120,245,0.48),inset_0_0_14px_rgba(255,255,255,0.18)]"
           initial={{ opacity: 0 }}
@@ -245,7 +233,6 @@ export const LogoAssembly: React.FC<LogoAssemblyProps> = ({ stage }) => {
           )}
         </motion.div>
 
-        {/* Central 4-point celestial star flash at lock moment */}
         <motion.svg
           width={size * 0.42}
           height={size * 0.42}

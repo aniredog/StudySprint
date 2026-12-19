@@ -25,24 +25,16 @@ interface CloudWisp {
 }
 
 const CLOUD_WISPS: CloudWisp[] = [
-  // Top-left white & pale-violet cloud emerging inward
   { cornerX: 0.04, cornerY: 0.08, targetX: 0.34, targetY: 0.34, radiusX: 0.32, radiusY: 0.16, rotation: 0.42, speed: 0.00018, phase: 0.2, color: 'rgba(244, 245, 252, 0.16)', layer: 'fore' },
   { cornerX: 0.10, cornerY: 0.14, targetX: 0.40, targetY: 0.38, radiusX: 0.28, radiusY: 0.14, rotation: 0.55, speed: 0.00014, phase: 1.4, color: 'rgba(196, 184, 255, 0.16)', layer: 'mid' },
-  // Top-right white & icy-blue cloud emerging inward
   { cornerX: 0.96, cornerY: 0.10, targetX: 0.66, targetY: 0.35, radiusX: 0.34, radiusY: 0.16, rotation: -0.45, speed: 0.00016, phase: 2.3, color: 'rgba(244, 245, 252, 0.15)', layer: 'fore' },
   { cornerX: 0.90, cornerY: 0.16, targetX: 0.60, targetY: 0.40, radiusX: 0.28, radiusY: 0.15, rotation: -0.35, speed: 0.00013, phase: 3.7, color: 'rgba(119, 168, 255, 0.16)', layer: 'mid' },
-  // Bottom-left violet-white nebula plume
   { cornerX: 0.06, cornerY: 0.92, targetX: 0.36, targetY: 0.64, radiusX: 0.33, radiusY: 0.17, rotation: -0.38, speed: 0.00015, phase: 4.1, color: 'rgba(136, 120, 245, 0.18)', layer: 'mid' },
   { cornerX: 0.12, cornerY: 0.86, targetX: 0.42, targetY: 0.60, radiusX: 0.22, radiusY: 0.11, rotation: -0.25, speed: 0.00021, phase: 5.0, color: 'rgba(244, 245, 252, 0.11)', layer: 'fore' },
-  // Bottom-right electric-blue & white nebula plume
   { cornerX: 0.94, cornerY: 0.90, targetX: 0.64, targetY: 0.62, radiusX: 0.32, radiusY: 0.16, rotation: 0.40, speed: 0.00017, phase: 1.9, color: 'rgba(119, 168, 255, 0.17)', layer: 'mid' },
   { cornerX: 0.88, cornerY: 0.84, targetX: 0.58, targetY: 0.58, radiusX: 0.24, radiusY: 0.12, rotation: 0.30, speed: 0.00020, phase: 2.8, color: 'rgba(244, 245, 252, 0.11)', layer: 'fore' },
 ];
 
-/**
- * Procedural HTML5 Canvas renderer for organic white & pale-violet nebula clouds
- * emerging from the four corners and drifting inward toward the center.
- */
 export const NebulaCanvas: React.FC<NebulaCanvasProps> = ({
   smoothX,
   smoothY,
@@ -73,7 +65,7 @@ export const NebulaCanvas: React.FC<NebulaCanvasProps> = ({
     let height = 0;
 
     const resize = () => {
-      // Render at half resolution for silky-smooth volumetric blur and low GPU load
+      // Half resolution keeps canvas blur cheap
       const scale = 0.5;
       width = Math.max(320, Math.floor(window.innerWidth * scale));
       height = Math.max(240, Math.floor(window.innerHeight * scale));
@@ -109,7 +101,6 @@ export const NebulaCanvas: React.FC<NebulaCanvasProps> = ({
         const rx = wisp.radiusX * width;
         const ry = wisp.radiusY * height;
 
-        // Draw 3 overlapping irregular lobes per cloud wisp for organic volumetric edges
         for (let lobe = 0; lobe < 3; lobe++) {
           const lobeAngle = wisp.rotation + lobe * 0.35 + (reducedMotion ? 0 : Math.sin(timeMs * 0.0002 + lobe) * 0.08);
           const ox = (lobe - 1) * rx * 0.24;
