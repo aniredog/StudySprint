@@ -125,7 +125,7 @@ export const SubjectSelector: React.FC<SubjectSelectorProps> = ({
                     isSelected ? 'text-[#77A8FF]' : 'text-[#A6AEC0]'
                   }`}
                 />
-                <span className="truncate">{subject}</span>
+                <span className="leading-tight">{subject}</span>
               </span>
               {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-[#77A8FF]" />}
             </button>

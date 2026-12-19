@@ -211,7 +211,7 @@ export const TopicMasteryTracker: React.FC<TopicMasteryTrackerProps> = ({
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <div className="w-36">
+                <div className="w-44">
                   <GlassSelect
                     value={topic.status}
                     size="sm"

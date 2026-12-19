@@ -23,10 +23,10 @@ interface NotificationCenterProps {
 }
 
 const POSITION_CLASSES: Record<NotificationPosition, string> = {
-  'top-right': 'top-5 right-5 items-end',
-  'top-left': 'top-5 left-5 items-start',
-  'bottom-right': 'bottom-5 right-5 items-end',
-  'bottom-left': 'bottom-5 left-5 items-start',
+  'top-right': 'bottom-24 right-4 lg:bottom-auto lg:top-24 lg:right-6 items-end',
+  'top-left': 'bottom-24 left-4 lg:bottom-auto lg:top-24 lg:left-6 items-start',
+  'bottom-right': 'bottom-24 right-4 lg:bottom-6 lg:right-6 items-end',
+  'bottom-left': 'bottom-24 left-4 lg:bottom-6 lg:left-6 items-start',
 };
 
 export const NotificationCenter: React.FC<NotificationCenterProps> = ({

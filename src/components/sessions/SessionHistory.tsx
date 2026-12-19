@@ -223,7 +223,7 @@ export const SessionHistory: React.FC<SessionHistoryProps> = ({
 
       {/* Search & Filter Bar */}
       <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-12">
-        <div className="relative sm:col-span-5">
+        <div className="relative sm:col-span-4">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A6AEC0]" />
           <input
             type="search"
@@ -247,7 +247,7 @@ export const SessionHistory: React.FC<SessionHistoryProps> = ({
           />
         </div>
 
-        <div className="sm:col-span-2">
+        <div className="sm:col-span-3">
           <GlassSelect
             value={confidenceFilter}
             onChange={(val) => setConfidenceFilter(val as ConfidenceFilter)}

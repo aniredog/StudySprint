@@ -116,7 +116,7 @@ export const DEFAULT_PREFERENCES: StudentPreferences = {
     textScale: 'md',
   },
   notificationPrefs: {
-    position: 'top-right',
+    position: 'bottom-right',
     inactivityEnabled: true,
     goalEnabled: true,
     soundEnabled: true,

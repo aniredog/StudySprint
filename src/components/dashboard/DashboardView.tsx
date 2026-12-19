@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   ArrowDown,
   ArrowUp,
@@ -352,6 +352,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       tags: session.tags,
       notes: session.notes,
       outcomes: session.outcomes,
+      attachments: session.attachments,
     });
     showToast(`Duplicated ${session.subject} session to today.`);
   };
@@ -709,8 +710,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           )}
 
-          <AnimatePresence mode="wait">
-            {activeSection === 'overview' && (
+          {activeSection === 'overview' && (
               <motion.div
                 key="section-overview"
                 initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
@@ -1099,7 +1099,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 />
               </motion.div>
             )}
-          </AnimatePresence>
 
           <footer className="flex flex-wrap items-center justify-between gap-3 pb-4 text-xs text-[#A6AEC0]/75">
             <span>
