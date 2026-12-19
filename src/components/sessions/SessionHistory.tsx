@@ -1,5 +1,25 @@
 import React, { useMemo, useState } from 'react';
-import { Calendar, ChevronDown, ChevronUp, ExternalLink, FileText, Link2, Paperclip, Pencil, Plus, Search, StickyNote, Trash2, Video } from 'lucide-react';
+import {
+  Calendar,
+  CheckSquare,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  Download,
+  ExternalLink,
+  FileText,
+  GitCommitHorizontal,
+  Link2,
+  List,
+  Paperclip,
+  Pencil,
+  Plus,
+  Search,
+  Square,
+  StickyNote,
+  Trash2,
+  Video,
+} from 'lucide-react';
 import { GlassSurface } from '../glass/GlassSurface';
 import { GlassButton } from '../glass/GlassButton';
 import { GlassSelect } from '../glass/GlassSelect';
@@ -16,7 +36,9 @@ interface SessionHistoryProps {
   reducedMotion: boolean;
   onAddSession: () => void;
   onEditSession: (session: StudySession) => void;
+  onDuplicateSession?: (session: StudySession) => void;
   onDeleteSession: (id: string) => void;
+  onBulkDeleteSessions?: (ids: string[]) => void;
 }
 
 type DateFilter = 'all' | 'last7' | 'last30' | 'custom';
@@ -28,7 +50,9 @@ export const SessionHistory: React.FC<SessionHistoryProps> = ({
   reducedMotion,
   onAddSession,
   onEditSession,
+  onDuplicateSession,
   onDeleteSession,
+  onBulkDeleteSessions,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [subjectFilter, setSubjectFilter] = useState('all');
@@ -38,6 +62,14 @@ export const SessionHistory: React.FC<SessionHistoryProps> = ({
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<'list' | 'timeline'>('list');
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
 
   const filterSubjects = useMemo(() => {
     const set = new Set(subjects);
@@ -88,6 +120,38 @@ export const SessionHistory: React.FC<SessionHistoryProps> = ({
     searchQuery,
   ]);
 
+  const handleExportCsv = () => {
+    const safe = (val: string) => {
+      const s = val.replace(/"/g, '""');
+      const guarded = /^[=+\-@]/.test(s) ? `'${s}` : s;
+      return `"${guarded}"`;
+    };
+    const header = ['Date', 'Subject', 'Type', 'Duration (min)', 'Planned (min)', 'Confidence', 'Difficulty', 'Tags', 'Notes', 'Outcomes'];
+    const rows = filteredSessions.map((s) =>
+      [
+        safe(s.date),
+        safe(s.subject),
+        safe(s.sessionType ?? 'revision'),
+        String(s.durationMinutes),
+        s.plannedMinutes ? String(s.plannedMinutes) : '',
+        String(s.confidence),
+        s.difficulty ? String(s.difficulty) : '',
+        safe((s.tags ?? []).join('; ')),
+        safe(s.notes ?? ''),
+        safe(s.outcomes ?? ''),
+      ].join(',')
+    );
+    const blob = new Blob([[header.join(','), ...rows].join('\n')], {
+      type: 'text/csv;charset=utf-8;',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `studysprint-sessions-${toLocalDateString()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <GlassSurface
       variant="panel"
@@ -104,10 +168,57 @@ export const SessionHistory: React.FC<SessionHistoryProps> = ({
           </h2>
         </div>
 
-        <GlassButton variant="primary" size="sm" onClick={onAddSession}>
-          <Plus className="h-3.5 w-3.5" />
-          <span>Add Session</span>
-        </GlassButton>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex rounded-xl border border-white/12 bg-white/[0.04] p-0.5">
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium ${
+                viewMode === 'list' ? 'bg-[#8878F5]/25 text-[#F4F5FC]' : 'text-[#A6AEC0]'
+              }`}
+            >
+              <List className="h-3.5 w-3.5" />
+              <span>List</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('timeline')}
+              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium ${
+                viewMode === 'timeline' ? 'bg-[#8878F5]/25 text-[#F4F5FC]' : 'text-[#A6AEC0]'
+              }`}
+            >
+              <GitCommitHorizontal className="h-3.5 w-3.5" />
+              <span>Timeline</span>
+            </button>
+          </div>
+
+          {filteredSessions.length > 0 && (
+            <GlassButton variant="secondary" size="sm" onClick={handleExportCsv}>
+              <Download className="h-3.5 w-3.5 text-[#77A8FF]" />
+              <span>CSV</span>
+            </GlassButton>
+          )}
+
+          {selectedIds.length > 0 && onBulkDeleteSessions && (
+            <GlassButton
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                onBulkDeleteSessions(selectedIds);
+                setSelectedIds([]);
+              }}
+              className="border-rose-400/40 text-rose-200"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>Delete ({selectedIds.length})</span>
+            </GlassButton>
+          )}
+
+          <GlassButton variant="primary" size="sm" onClick={onAddSession}>
+            <Plus className="h-3.5 w-3.5" />
+            <span>Add Session</span>
+          </GlassButton>
+        </div>
       </div>
 
       {/* Search & Filter Bar */}
@@ -214,32 +325,99 @@ export const SessionHistory: React.FC<SessionHistoryProps> = ({
               : 'Try clearing the search query or changing the subject/date filter.'}
           </p>
         </div>
+      ) : viewMode === 'timeline' ? (
+        <div className="relative mt-5 space-y-4 border-l-2 border-[#8878F5]/35 pl-5">
+          {filteredSessions.map((session) => (
+            <div key={session.id} className="relative rounded-2xl border border-white/10 bg-[#080A12]/45 p-4">
+              <span className="absolute -left-[27px] top-5 h-3 w-3 rounded-full border-2 border-[#8878F5] bg-[#0B1022]" />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs text-[#9FC4FF]">{session.date}</span>
+                  <span className="rounded-lg border border-[#8878F5]/35 bg-[#8878F5]/14 px-2.5 py-0.5 text-xs font-medium text-[#F4F5FC]">
+                    {session.subject}
+                  </span>
+                  {session.sessionType && (
+                    <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-[11px] capitalize text-[#D5CEFF]">
+                      {session.sessionType}
+                    </span>
+                  )}
+                  <span className="font-mono text-xs font-semibold text-[#F4F5FC]">
+                    {formatMinutesToHoursAndMinutes(session.durationMinutes)}
+                  </span>
+                </div>
+                <span className="font-mono text-[11px] text-[#A6AEC0]">
+                  Confidence {session.confidence}/5
+                </span>
+              </div>
+              {(session.notes || session.outcomes) && (
+                <p className="mt-2 text-xs text-[#A6AEC0]">
+                  {session.notes}
+                  {session.notes && session.outcomes ? ' · ' : ''}
+                  {session.outcomes && <span className="text-[#D2D7E8]">Outcome: {session.outcomes}</span>}
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
       ) : (
         <ul className="mt-5 space-y-2.5" aria-label="Study session entries">
           {filteredSessions.map((session) => {
             const hasAttachments = (session.attachments?.length ?? 0) > 0;
             const isExpanded = expandedId === session.id;
+            const isSelected = selectedIds.includes(session.id);
             return (
               <li
                 key={session.id}
-                className="rounded-2xl border border-white/10 bg-[#080A12]/45 p-4 transition-colors hover:border-white/20"
+                className={`rounded-2xl border p-4 transition-colors ${
+                  isSelected
+                    ? 'border-[#8878F5]/55 bg-[#8878F5]/10'
+                    : 'border-white/10 bg-[#080A12]/45 hover:border-white/20'
+                }`}
               >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
+                      {onBulkDeleteSessions && (
+                        <button
+                          type="button"
+                          onClick={() => toggleSelect(session.id)}
+                          aria-label={`Select ${session.subject} session`}
+                          className="text-[#A6AEC0] hover:text-[#F4F5FC]"
+                        >
+                          {isSelected ? (
+                            <CheckSquare className="h-4 w-4 text-[#9E92FA]" />
+                          ) : (
+                            <Square className="h-4 w-4" />
+                          )}
+                        </button>
+                      )}
                       <span className="rounded-lg border border-[#8878F5]/35 bg-[#8878F5]/14 px-2.5 py-0.5 text-xs font-medium text-[#F4F5FC]">
                         {session.subject}
                       </span>
+                      {session.sessionType && (
+                        <span className="rounded-md border border-white/10 bg-white/[0.05] px-2 py-0.5 text-[11px] capitalize text-[#D5CEFF]">
+                          {session.sessionType}
+                        </span>
+                      )}
                       <span className="inline-flex items-center gap-1 font-mono text-xs text-[#A6AEC0]">
                         <Calendar className="h-3 w-3 text-[#77A8FF]" />
                         {session.date}
                       </span>
                       <span className="font-mono text-xs font-medium text-[#F4F5FC]">
                         {formatMinutesToHoursAndMinutes(session.durationMinutes)}
+                        {session.plannedMinutes ? ` / ${session.plannedMinutes}m plan` : ''}
                       </span>
                       <span className="rounded-md border border-[#77A8FF]/30 bg-[#77A8FF]/10 px-2 py-0.5 font-mono text-[11px] text-[#9FC4FF]">
                         Confidence {session.confidence}/5
                       </span>
+                      {session.tags?.map((tag) => (
+                        <span
+                          key={tag}
+                          className="rounded-md border border-[#8878F5]/25 bg-[#8878F5]/10 px-2 py-0.5 text-[10px] text-[#E9E6FF]"
+                        >
+                          {tag}
+                        </span>
+                      ))}
                       {hasAttachments && (
                         <button
                           type="button"
@@ -274,6 +452,17 @@ export const SessionHistory: React.FC<SessionHistoryProps> = ({
                   </div>
 
                   <div className="flex shrink-0 items-center gap-2">
+                    {onDuplicateSession && (
+                      <button
+                        type="button"
+                        onClick={() => onDuplicateSession(session)}
+                        aria-label={`Duplicate ${session.subject} session`}
+                        className="glass-button-secondary inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#A6AEC0] hover:text-[#F4F5FC]"
+                        title="Duplicate session"
+                      >
+                        <Copy className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => onEditSession(session)}

@@ -2,11 +2,14 @@ import type {
   ConfidenceRating,
   DashboardLayoutConfig,
   DashboardPreset,
+  ExamItem,
+  ScheduleBlock,
   SnapLayoutMode,
   StudentPreferences,
   StudyResource,
   StudySession,
   StudyTask,
+  StudyTopic,
   TimerPersistedState,
   WidgetConfig,
 } from '../types/study';
@@ -18,6 +21,9 @@ const LAYOUT_KEY = 'studysprint.layout.v2';
 const RESOURCES_KEY = 'studysprint.resources.v2';
 const TIMER_KEY = 'studysprint.timer.v2';
 const TASKS_KEY = 'studysprint.tasks.v2';
+const TOPICS_KEY = 'studysprint.topics.v3';
+const EXAMS_KEY = 'studysprint.exams.v3';
+const SCHEDULE_KEY = 'studysprint.schedule.v3';
 
 export const DEFAULT_WIDGETS: WidgetConfig[] = [
   { id: 'overview', label: 'Study Overview & Alerts', visible: true, span: 2 },
@@ -376,5 +382,119 @@ export function persistTasks(tasks: StudyTask[]): boolean {
     return true;
   } catch {
     return false;
+  }
+}
+
+export function loadTopics(): StudyTopic[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(TOPICS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function persistTopics(topics: StudyTopic[]): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    window.localStorage.setItem(TOPICS_KEY, JSON.stringify(topics));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function loadExams(): ExamItem[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(EXAMS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function persistExams(exams: ExamItem[]): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    window.localStorage.setItem(EXAMS_KEY, JSON.stringify(exams));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function loadSchedule(): ScheduleBlock[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(SCHEDULE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function persistSchedule(blocks: ScheduleBlock[]): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    window.localStorage.setItem(SCHEDULE_KEY, JSON.stringify(blocks));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export interface StudySprintBackup {
+  version: 3;
+  exportedAt: string;
+  preferences: StudentPreferences;
+  sessions: StudySession[];
+  tasks: StudyTask[];
+  topics: StudyTopic[];
+  exams: ExamItem[];
+  schedule: ScheduleBlock[];
+  resources: StudyResource[];
+  layout: DashboardLayoutConfig;
+}
+
+export function exportAllStudyData(): StudySprintBackup {
+  return {
+    version: 3,
+    exportedAt: new Date().toISOString(),
+    preferences: loadPreferences(),
+    sessions: loadSessions(),
+    tasks: loadTasks(),
+    topics: loadTopics(),
+    exams: loadExams(),
+    schedule: loadSchedule(),
+    resources: loadResources(),
+    layout: loadDashboardLayout(),
+  };
+}
+
+export function importAllStudyData(rawJson: string): { ok: boolean; error?: string } {
+  try {
+    const parsed = JSON.parse(rawJson) as Partial<StudySprintBackup>;
+    if (!parsed || typeof parsed !== 'object' || !parsed.preferences || !Array.isArray(parsed.sessions)) {
+      return { ok: false, error: 'Invalid StudySprint backup file.' };
+    }
+    persistPreferences(parsed.preferences);
+    persistSessions(parsed.sessions);
+    if (Array.isArray(parsed.tasks)) persistTasks(parsed.tasks);
+    if (Array.isArray(parsed.topics)) persistTopics(parsed.topics);
+    if (Array.isArray(parsed.exams)) persistExams(parsed.exams);
+    if (Array.isArray(parsed.schedule)) persistSchedule(parsed.schedule);
+    if (Array.isArray(parsed.resources)) persistResources(parsed.resources);
+    if (parsed.layout) persistDashboardLayout(parsed.layout);
+    return { ok: true };
+  } catch {
+    return { ok: false, error: 'Could not parse JSON backup file.' };
   }
 }

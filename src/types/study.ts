@@ -41,14 +41,62 @@ export interface DashboardLayoutConfig {
   widgets: WidgetConfig[];
 }
 
+export type SessionType = 'revision' | 'practice' | 'lecture' | 'reading' | 'mock-test';
+
+export type TopicStatus =
+  | 'not-started'
+  | 'learning'
+  | 'practising'
+  | 'revision-needed'
+  | 'completed';
+
+export interface SubTask {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
 export interface StudyTask {
   id: string;
   title: string;
   subject: string;
+  chapter?: string;
   dueDate?: string;
   priority: 'low' | 'medium' | 'high';
+  recurring?: 'none' | 'daily' | 'weekly';
+  subtasks?: SubTask[];
   completed: boolean;
   createdAt: string;
+}
+
+export interface StudyTopic {
+  id: string;
+  subject: string;
+  chapter: string;
+  title: string;
+  status: TopicStatus;
+  confidence: ConfidenceRating;
+  lastRevised?: string;
+  updatedAt: string;
+}
+
+export interface ExamItem {
+  id: string;
+  title: string;
+  subject: string;
+  examDate: string; // YYYY-MM-DD
+  targetScore?: string;
+  notes?: string;
+  createdAt: string;
+}
+
+export interface ScheduleBlock {
+  id: string;
+  dayOfWeek: number; // 0 (Sun) - 6 (Sat)
+  startTime: string; // HH:MM
+  durationMinutes: number;
+  subject: string;
+  topic?: string;
 }
 
 export interface StudyAttachment {
@@ -64,8 +112,13 @@ export interface StudySession {
   date: string; // YYYY-MM-DD (local calendar date)
   subject: string;
   durationMinutes: number;
+  plannedMinutes?: number;
+  sessionType?: SessionType;
+  difficulty?: ConfidenceRating;
   confidence: ConfidenceRating;
+  tags?: string[];
   notes?: string;
+  outcomes?: string;
   attachments?: StudyAttachment[];
   isSample?: boolean;
   createdAt: string;
@@ -79,6 +132,10 @@ export interface StudyResource {
   type: 'website' | 'video' | 'notes';
   url: string;
   notes?: string;
+  collection?: string;
+  tags?: string[];
+  bookmarked?: boolean;
+  lastOpenedAt?: string;
   createdAt: string;
 }
 
@@ -111,6 +168,7 @@ export interface StudentPreferences {
   customAvatarDataUrl?: string;
   subjects: string[];
   weeklyHoursGoal: number | null;
+  monthlyHoursGoal?: number | null;
   subjectGoals: Record<string, number>;
   onboardingCompleted: boolean;
   skipIntroOnReturn: boolean;
@@ -129,6 +187,8 @@ export interface TimerPersistedState {
   shortBreakMinutes: number;
   longBreakMinutes: number;
   appearance: 'orbital' | 'minimal' | 'nebula';
+  clockTheme?: 'radial' | 'digital' | 'analog' | 'minimal';
+  ambientSound?: 'none' | 'space' | 'rain' | 'library' | 'forest';
   ambientEffects: boolean;
   soundEnabled: boolean;
   isRunning: boolean;

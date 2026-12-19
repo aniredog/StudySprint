@@ -447,6 +447,119 @@ export function generateStudyInsights(
   return insights;
 }
 
+/**
+ * Computes a 0–100 study consistency score from the last 14 days of active study days.
+ */
+export function getConsistencyScore(
+  sessions: StudySession[],
+  referenceDate: Date = new Date()
+): number {
+  if (sessions.length === 0) return 0;
+  const todayStr = toLocalDateString(referenceDate);
+  const activeDays = new Set<string>();
+  sessions.forEach((s) => {
+    const diff = diffDaysBetween(s.date, todayStr);
+    if (diff >= 0 && diff <= 13) activeDays.add(s.date);
+  });
+  return Math.min(100, Math.round((activeDays.size / 14) * 100));
+}
+
+/**
+ * Generates transparent, data-driven observations from actual user records.
+ */
+export function getDashboardIntelligence(
+  sessions: StudySession[],
+  trackedSubjects: string[],
+  weeklyHoursGoal: number | null,
+  referenceDate: Date = new Date()
+): string[] {
+  if (sessions.length === 0) {
+    return ['Log your first study session to unlock real-time Dashboard Intelligence.'];
+  }
+  const obs: string[] = [];
+  const todayStr = toLocalDateString(referenceDate);
+
+  const last7 = sessions.filter((s) => {
+    const d = diffDaysBetween(s.date, todayStr);
+    return d >= 0 && d <= 6;
+  });
+  const prev7 = sessions.filter((s) => {
+    const d = diffDaysBetween(s.date, todayStr);
+    return d >= 7 && d <= 13;
+  });
+
+  if (last7.length > 0 && prev7.length > 0) {
+    const avgLast = last7.reduce((a, b) => a + b.durationMinutes, 0) / last7.length;
+    const avgPrev = prev7.reduce((a, b) => a + b.durationMinutes, 0) / prev7.length;
+    if (avgLast > avgPrev * 1.05) {
+      obs.push(
+        `Your average session duration increased to ${Math.round(avgLast)}m compared with ${Math.round(avgPrev)}m last week.`
+      );
+    } else if (avgLast < avgPrev * 0.95) {
+      obs.push(
+        `Your average session duration dipped to ${Math.round(avgLast)}m (down from ${Math.round(avgPrev)}m last week).`
+      );
+    }
+  }
+
+  const subjectDays = new Map<string, Set<string>>();
+  last7.forEach((s) => {
+    const set = subjectDays.get(s.subject) ?? new Set<string>();
+    set.add(s.date);
+    subjectDays.set(s.subject, set);
+  });
+
+  const sortedByDays = Array.from(subjectDays.entries()).sort(
+    (a, b) => b[1].size - a[1].size
+  );
+  if (sortedByDays.length > 0) {
+    obs.push(
+      `You studied ${sortedByDays[0][0]} most consistently this week (${sortedByDays[0][1].size} active ${sortedByDays[0][1].size === 1 ? 'day' : 'days'}).`
+    );
+  }
+
+  const untouched = trackedSubjects.find((sub) => !subjectDays.has(sub));
+  if (untouched) {
+    obs.push(`${untouched} has received no logged study time in the last 7 days.`);
+  }
+
+  const goal = getWeeklyGoalProgress(sessions, weeklyHoursGoal, referenceDate);
+  if (goal.isConfigured && goal.targetHours !== null) {
+    obs.push(
+      `You have completed ${goal.percentComplete}% of your ${goal.targetHours}h weekly target.`
+    );
+  }
+
+  return obs.slice(0, 4);
+}
+
+/**
+ * Transparent weekly goal forecast based on average daily study pace over the last 7 days.
+ */
+export function getGoalForecast(
+  sessions: StudySession[],
+  weeklyHoursGoal: number | null,
+  referenceDate: Date = new Date()
+): { label: string; detail: string; onTrack: boolean } | null {
+  const goal = getWeeklyGoalProgress(sessions, weeklyHoursGoal, referenceDate);
+  if (!goal.isConfigured || goal.targetHours === null) return null;
+  if (goal.isCompleted) {
+    return {
+      label: 'Target Reached',
+      detail: `You already exceeded your ${goal.targetHours}h target for this rolling 7-day window.`,
+      onTrack: true,
+    };
+  }
+  const dailyPaceMin = Math.round(goal.completedMinutes / 7);
+  const projectedWeeklyHours = Number(((dailyPaceMin * 7) / 60).toFixed(1));
+  const neededDailyMin = Math.ceil(goal.remainingMinutes / 3);
+  return {
+    label: dailyPaceMin * 7 >= goal.targetMinutes ? 'On Track' : 'Needs Pace Boost',
+    detail: `At your recent pace (~${formatMinutesToHoursAndMinutes(dailyPaceMin)}/day, ${projectedWeeklyHours}h/wk), logging ~${formatMinutesToHoursAndMinutes(neededDailyMin)}/day over the next 3 days closes the remaining ${formatMinutesToHoursAndMinutes(goal.remainingMinutes)}.`,
+    onTrack: dailyPaceMin * 7 >= goal.targetMinutes,
+  };
+}
+
 export const DEMO_PREFERENCES: StudentPreferences = {
   ...DEFAULT_PREFERENCES,
   displayName: 'Demo Student',

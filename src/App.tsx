@@ -40,6 +40,7 @@ export const App: React.FC = () => {
     addSession,
     updateSession,
     deleteSession,
+    bulkDeleteSessions,
     clearAllSessions,
   } = useStudySessions();
 
@@ -177,6 +178,18 @@ export const App: React.FC = () => {
     [isDemoMode, deleteSession]
   );
 
+  const handleBulkDeleteSessions = useCallback(
+    (ids: string[]) => {
+      if (isDemoMode) {
+        const set = new Set(ids);
+        setDemoSessions((prev) => prev.filter((s) => !set.has(s.id)));
+        return;
+      }
+      bulkDeleteSessions(ids);
+    },
+    [isDemoMode, bulkDeleteSessions]
+  );
+
   const handleSavePreferences = useCallback(
     (next: {
       displayName: string;
@@ -310,6 +323,7 @@ export const App: React.FC = () => {
               onAddSession={handleAddSession}
               onUpdateSession={handleUpdateSession}
               onDeleteSession={handleDeleteSession}
+              onBulkDeleteSessions={handleBulkDeleteSessions}
               onEnterDemo={handleExploreDemo}
               onExitDemo={handleExitDemo}
               onSavePreferences={handleSavePreferences}

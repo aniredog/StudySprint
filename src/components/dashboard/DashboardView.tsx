@@ -5,6 +5,7 @@ import {
   ArrowUp,
   Check,
   Columns2,
+  Command,
   Eye,
   EyeOff,
   Flame,
@@ -26,6 +27,8 @@ import { AvatarGraphic } from '../onboarding/AvatarPicker';
 import { NotificationCenter, ToastEntry } from '../notifications/NotificationCenter';
 import { FocusTimerView } from '../timer/FocusTimerView';
 import { TasksCalendarView } from '../planner/TasksCalendarView';
+import { ExamsAndSchedulerView } from '../planner/ExamsAndSchedulerView';
+import { CommandPalette } from '../command/CommandPalette';
 import { SubjectIntelligence } from './SubjectIntelligence';
 import { ResourcesView } from './ResourcesView';
 import { MotivationPanel } from './MotivationPanel';
@@ -51,6 +54,8 @@ import {
   diffDaysBetween,
   formatMinutesToHoursAndMinutes,
   generateSmartAlerts,
+  getConsistencyScore,
+  getDashboardIntelligence,
   getLast7DaysMinutes,
   getStudyStreak,
   getSubjectBreakdown,
@@ -78,6 +83,7 @@ interface DashboardViewProps {
   onAddSession: (input: SessionInput) => void;
   onUpdateSession: (id: string, input: SessionInput) => void;
   onDeleteSession: (id: string) => void;
+  onBulkDeleteSessions?: (ids: string[]) => void;
   onEnterDemo: () => void;
   onExitDemo: () => void;
   onSavePreferences: (next: {
@@ -101,6 +107,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onAddSession,
   onUpdateSession,
   onDeleteSession,
+  onBulkDeleteSessions,
   onEnterDemo,
   onExitDemo,
   onSavePreferences,
@@ -118,6 +125,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [prefsModalOpen, setPrefsModalOpen] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [plannerTab, setPlannerTab] = useState<'tasks' | 'exams'>('tasks');
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   // Customizable Dashboard Layout state
   const [layout, setLayout] = useState<DashboardLayoutConfig>(() =>
@@ -309,6 +329,33 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   const logoVariant = preferences.theme === 'light' ? 'light' : 'dark';
 
+  const intelligenceNotes = useMemo(
+    () =>
+      getDashboardIntelligence(
+        sessions,
+        preferences.subjects,
+        preferences.weeklyHoursGoal
+      ),
+    [sessions, preferences.subjects, preferences.weeklyHoursGoal]
+  );
+  const consistencyScore = useMemo(() => getConsistencyScore(sessions), [sessions]);
+
+  const handleDuplicateSession = (session: StudySession) => {
+    onAddSession({
+      date: toLocalDateString(),
+      subject: session.subject,
+      durationMinutes: session.durationMinutes,
+      plannedMinutes: session.plannedMinutes,
+      sessionType: session.sessionType,
+      difficulty: session.difficulty,
+      confidence: session.confidence,
+      tags: session.tags,
+      notes: session.notes,
+      outcomes: session.outcomes,
+    });
+    showToast(`Duplicated ${session.subject} session to today.`);
+  };
+
   const renderWidgetBody = (id: WidgetId) => {
     switch (id) {
       case 'overview':
@@ -325,6 +372,25 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               reducedMotion={reducedMotion}
               onConfigureGoal={() => setActiveSection('goals')}
             />
+            <GlassSurface variant="subtle" className="p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[#9FC4FF]">
+                  <Sparkles className="h-3.5 w-3.5 text-[#8878F5]" />
+                  Dashboard Intelligence
+                </span>
+                <span className="rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-0.5 font-mono text-[11px] text-[#F4F5FC]">
+                  Consistency: {consistencyScore}%
+                </span>
+              </div>
+              <ul className="mt-2.5 grid grid-cols-1 gap-1.5 text-xs text-[#D2D7E8] sm:grid-cols-2">
+                {intelligenceNotes.map((note, idx) => (
+                  <li key={idx} className="flex items-start gap-2">
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#8878F5]" />
+                    <span>{note}</span>
+                  </li>
+                ))}
+              </ul>
+            </GlassSurface>
           </div>
         );
       case 'today':
@@ -456,7 +522,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             reducedMotion={reducedMotion}
             onAddSession={() => openAddModal()}
             onEditSession={openEditModal}
+            onDuplicateSession={handleDuplicateSession}
             onDeleteSession={(id) => setPendingDeleteId(id)}
+            onBulkDeleteSessions={onBulkDeleteSessions}
           />
         );
       case 'insights':
@@ -541,6 +609,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
+                  <GlassButton
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setCommandOpen(true)}
+                    aria-label="Open command palette (Ctrl+K)"
+                    className="hidden sm:inline-flex"
+                  >
+                    <Command className="h-3.5 w-3.5 text-[#9FC4FF]" />
+                    <span>Ctrl+K</span>
+                  </GlassButton>
                   <GlassButton
                     variant="primary"
                     size="sm"
@@ -833,6 +911,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               >
                 <FocusTimerView
                   subjects={preferences.subjects}
+                  sessions={sessions}
                   reducedMotion={reducedMotion}
                   onLogCompleted={(input) => {
                     onAddSession(input);
@@ -850,15 +929,51 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 animate={{ opacity: 1, y: 0 }}
                 exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
                 transition={{ duration: reducedMotion ? 0.1 : 0.24 }}
+                className="space-y-4"
               >
-                <TasksCalendarView
-                  sessions={sessions}
-                  subjects={preferences.subjects}
-                  reducedMotion={reducedMotion}
-                  soundEnabled={soundEnabled}
-                  onLogSessionForDate={(dateStr, subj) => openAddModal(subj, dateStr)}
-                  onNotify={(msg) => showToast(msg, 'info')}
-                />
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPlannerTab('tasks')}
+                    className={`rounded-xl px-4 py-2 text-xs font-medium ${
+                      plannerTab === 'tasks'
+                        ? 'glass-chip-active text-[#F4F5FC]'
+                        : 'glass-chip text-[#A6AEC0]'
+                    }`}
+                  >
+                    Tasks &amp; Calendar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPlannerTab('exams')}
+                    className={`rounded-xl px-4 py-2 text-xs font-medium ${
+                      plannerTab === 'exams'
+                        ? 'glass-chip-active text-[#F4F5FC]'
+                        : 'glass-chip text-[#A6AEC0]'
+                    }`}
+                  >
+                    Exams &amp; Smart Scheduler
+                  </button>
+                </div>
+
+                {plannerTab === 'tasks' ? (
+                  <TasksCalendarView
+                    sessions={sessions}
+                    subjects={preferences.subjects}
+                    reducedMotion={reducedMotion}
+                    soundEnabled={soundEnabled}
+                    onLogSessionForDate={(dateStr, subj) => openAddModal(subj, dateStr)}
+                    onNotify={(msg) => showToast(msg, 'info')}
+                  />
+                ) : (
+                  <ExamsAndSchedulerView
+                    subjects={preferences.subjects}
+                    sessions={sessions}
+                    weeklyHoursGoal={preferences.weeklyHoursGoal}
+                    reducedMotion={reducedMotion}
+                    onNotify={(msg) => showToast(msg, 'info')}
+                  />
+                )}
               </motion.div>
             )}
 
@@ -876,6 +991,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   subjectGoals={preferences.subjectGoals}
                   reducedMotion={reducedMotion}
                   onLogSubject={(subj) => openAddModal(subj)}
+                  onNotify={(msg) => showToast(msg, 'info')}
                 />
               </motion.div>
             )}
@@ -912,7 +1028,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   reducedMotion={reducedMotion}
                   onAddSession={() => openAddModal()}
                   onEditSession={openEditModal}
+                  onDuplicateSession={handleDuplicateSession}
                   onDeleteSession={(id) => setPendingDeleteId(id)}
+                  onBulkDeleteSessions={onBulkDeleteSessions}
                 />
               </motion.div>
             )}
@@ -1062,6 +1180,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           setConfirmResetOpen(false);
           onResetAll();
         }}
+      />
+
+      <CommandPalette
+        isOpen={commandOpen}
+        onClose={() => setCommandOpen(false)}
+        onNavigate={handleSelectSection}
+        onLogSession={() => openAddModal()}
       />
 
       <NotificationCenter

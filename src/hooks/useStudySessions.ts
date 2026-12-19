@@ -6,14 +6,19 @@ import {
   sortSessionsNewestFirst,
 } from '../services/storage';
 import { createSampleSessions } from '../utils/studyStats';
-import type { ConfidenceRating, StudyAttachment, StudySession } from '../types/study';
+import type { ConfidenceRating, SessionType, StudyAttachment, StudySession } from '../types/study';
 
 export interface SessionInput {
   date: string;
   subject: string;
   durationMinutes: number;
+  plannedMinutes?: number;
+  sessionType?: SessionType;
+  difficulty?: ConfidenceRating;
   confidence: ConfidenceRating;
+  tags?: string[];
   notes?: string;
+  outcomes?: string;
   attachments?: StudyAttachment[];
 }
 
@@ -41,8 +46,13 @@ export function useStudySessions() {
         date: input.date,
         subject: input.subject.trim(),
         durationMinutes: Math.round(input.durationMinutes),
+        plannedMinutes: input.plannedMinutes ? Math.round(input.plannedMinutes) : undefined,
+        sessionType: input.sessionType,
+        difficulty: input.difficulty,
         confidence: input.confidence,
+        tags: input.tags && input.tags.length > 0 ? input.tags : undefined,
         notes: input.notes?.trim() || undefined,
+        outcomes: input.outcomes?.trim() || undefined,
         attachments: input.attachments && input.attachments.length > 0 ? input.attachments : undefined,
         isSample: false,
         createdAt: now,
@@ -64,8 +74,13 @@ export function useStudySessions() {
               date: input.date,
               subject: input.subject.trim(),
               durationMinutes: Math.round(input.durationMinutes),
+              plannedMinutes: input.plannedMinutes ? Math.round(input.plannedMinutes) : undefined,
+              sessionType: input.sessionType,
+              difficulty: input.difficulty,
               confidence: input.confidence,
+              tags: input.tags && input.tags.length > 0 ? input.tags : undefined,
               notes: input.notes?.trim() || undefined,
+              outcomes: input.outcomes?.trim() || undefined,
               attachments: input.attachments && input.attachments.length > 0 ? input.attachments : undefined,
               isSample: false,
               updatedAt: now,
@@ -80,6 +95,14 @@ export function useStudySessions() {
   const deleteSession = useCallback(
     (id: string) => {
       commit(sessions.filter((session) => session.id !== id));
+    },
+    [commit, sessions]
+  );
+
+  const bulkDeleteSessions = useCallback(
+    (ids: string[]) => {
+      const idSet = new Set(ids);
+      commit(sessions.filter((session) => !idSet.has(session.id)));
     },
     [commit, sessions]
   );
@@ -112,6 +135,7 @@ export function useStudySessions() {
     addSession,
     updateSession,
     deleteSession,
+    bulkDeleteSessions,
     loadSampleData,
     clearSampleData,
     clearAllSessions,

@@ -19,13 +19,16 @@ import {
   playBreakStartSong,
   playFocusCompleteSong,
   playReminderChime,
+  startAmbientSoundscape,
+  stopAmbientSoundscape,
 } from '../../utils/soundEngine';
-import { toLocalDateString } from '../../utils/studyStats';
-import type { ConfidenceRating, TimerPersistedState } from '../../types/study';
+import { formatMinutesToHoursAndMinutes, toLocalDateString } from '../../utils/studyStats';
+import type { ConfidenceRating, StudySession, TimerPersistedState } from '../../types/study';
 import type { SessionInput } from '../../hooks/useStudySessions';
 
 interface FocusTimerViewProps {
   subjects: string[];
+  sessions?: StudySession[];
   reducedMotion: boolean;
   onLogCompleted: (input: SessionInput) => void;
   onNotify: (msg: string) => void;
@@ -39,6 +42,8 @@ const DEFAULT_TIMER: TimerPersistedState = {
   shortBreakMinutes: 5,
   longBreakMinutes: 15,
   appearance: 'orbital',
+  clockTheme: 'radial',
+  ambientSound: 'none',
   ambientEffects: true,
   soundEnabled: true,
   isRunning: false,
@@ -51,6 +56,7 @@ const DEFAULT_TIMER: TimerPersistedState = {
 
 export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
   subjects,
+  sessions = [],
   reducedMotion,
   onLogCompleted,
   onNotify,
@@ -180,6 +186,17 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
     persistTimerState(state);
   }, [state]);
 
+  // Ambient soundscape lifecycle while timer is running
+  useEffect(() => {
+    const env = state.ambientSound ?? 'none';
+    if (state.isRunning && state.soundEnabled && env !== 'none') {
+      startAmbientSoundscape(env);
+    } else {
+      stopAmbientSoundscape();
+    }
+    return () => stopAmbientSoundscape();
+  }, [state.isRunning, state.soundEnabled, state.ambientSound]);
+
   const handleComplete = useCallback(
     (snapshot: TimerPersistedState) => {
       if (completedRef.current) return;
@@ -289,15 +306,15 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
     }));
   };
 
-  const pauseTimer = () => {
+  const pauseTimer = useCallback(() => {
     setState((prev) => ({
       ...prev,
       isRunning: false,
       endTimeMs: null,
     }));
-  };
+  }, []);
 
-  const stopAndReset = () => {
+  const stopAndReset = useCallback(() => {
     // Abandoned sessions are never logged as completed study time
     setState((prev) => ({
       ...prev,
@@ -305,7 +322,35 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
       endTimeMs: null,
       remainingSeconds: totalSecondsForMode,
     }));
-  };
+  }, [totalSecondsForMode]);
+
+  // Keyboard shortcuts: Space (start/pause), R (reset), F (immersive)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (state.isRunning) {
+          pauseTimer();
+        } else {
+          const secs = state.remainingSeconds > 0 ? state.remainingSeconds : totalSecondsForMode;
+          setState((prev) => ({
+            ...prev,
+            isRunning: true,
+            remainingSeconds: secs,
+            endTimeMs: Date.now() + secs * 1000,
+          }));
+        }
+      } else if (e.key.toLowerCase() === 'r') {
+        stopAndReset();
+      } else if (e.key.toLowerCase() === 'f') {
+        setImmersive((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [state.isRunning, state.remainingSeconds, totalSecondsForMode, pauseTimer, stopAndReset]);
 
   const switchMode = (mode: TimerPersistedState['mode']) => {
     const mins =
@@ -791,6 +836,55 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
         </div>
 
         <div className="space-y-1.5">
+          <span className="text-xs font-medium text-[#F4F5FC]">Quick Presets (Focus)</span>
+          <div className="grid grid-cols-5 gap-1.5">
+            {[15, 25, 45, 60, 90].map((mins) => (
+              <button
+                key={mins}
+                type="button"
+                onClick={() =>
+                  setState((prev) => ({
+                    ...prev,
+                    mode: 'focus',
+                    focusMinutes: mins,
+                    isRunning: false,
+                    endTimeMs: null,
+                    remainingSeconds: mins * 60,
+                  }))
+                }
+                className={`rounded-xl py-1.5 font-mono text-xs font-medium ${
+                  state.focusMinutes === mins && state.mode === 'focus'
+                    ? 'glass-chip-active text-[#F4F5FC]'
+                    : 'glass-chip text-[#A6AEC0]'
+                }`}
+              >
+                {mins}m
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <span className="text-xs font-medium text-[#F4F5FC]">Ambient soundscape</span>
+          <div className="grid grid-cols-5 gap-1.5">
+            {(['none', 'space', 'rain', 'library', 'forest'] as const).map((env) => (
+              <button
+                key={env}
+                type="button"
+                onClick={() => setState((prev) => ({ ...prev, ambientSound: env }))}
+                className={`rounded-xl py-1.5 text-[11px] font-medium capitalize ${
+                  (state.ambientSound ?? 'none') === env
+                    ? 'glass-chip-active text-[#F4F5FC]'
+                    : 'glass-chip text-[#A6AEC0]'
+                }`}
+              >
+                {env === 'none' ? 'Mute' : env}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
           <span className="text-xs font-medium text-[#F4F5FC]">Timer appearance</span>
           <div className="grid grid-cols-3 gap-2">
             {(['orbital', 'minimal', 'nebula'] as const).map((app) => (
@@ -809,6 +903,27 @@ export const FocusTimerView: React.FC<FocusTimerViewProps> = ({
             ))}
           </div>
         </div>
+
+        {/* Focus Insights from completed timer sessions */}
+        {(() => {
+          const completedFocus = sessions.filter((s) =>
+            (s.notes ?? '').includes('(completed)')
+          );
+          const totalFocusMin = completedFocus.reduce((a, b) => a + b.durationMinutes, 0);
+          return (
+            <div className="rounded-2xl border border-white/10 bg-[#080A12]/45 p-3.5 text-xs">
+              <div className="flex items-center justify-between text-[#A6AEC0]">
+                <span className="font-mono text-[10px] uppercase tracking-wider">Focus Insights</span>
+                <span className="font-mono text-[10px]">Space · R · F shortcuts</span>
+              </div>
+              <p className="mt-1.5 text-[#F4F5FC]">
+                <strong>{completedFocus.length}</strong> completed focus{' '}
+                {completedFocus.length === 1 ? 'sprint' : 'sprints'} ·{' '}
+                <strong>{formatMinutesToHoursAndMinutes(totalFocusMin)}</strong> total
+              </p>
+            </div>
+          );
+        })()}
       </GlassSurface>
     </div>
   );

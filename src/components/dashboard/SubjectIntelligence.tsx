@@ -11,6 +11,7 @@ import {
 import { GlassSurface } from '../glass/GlassSurface';
 import { GlassButton } from '../glass/GlassButton';
 import { getSubjectIcon } from '../onboarding/SubjectSelector';
+import { TopicMasteryTracker } from './TopicMasteryTracker';
 import {
   diffDaysBetween,
   formatMinutesToHoursAndMinutes,
@@ -25,6 +26,7 @@ interface SubjectIntelligenceProps {
   subjectGoals?: Record<string, number>;
   reducedMotion: boolean;
   onLogSubject: (subject: string) => void;
+  onNotify?: (msg: string) => void;
 }
 
 export const SubjectIntelligence: React.FC<SubjectIntelligenceProps> = ({
@@ -33,6 +35,7 @@ export const SubjectIntelligence: React.FC<SubjectIntelligenceProps> = ({
   subjectGoals = {},
   reducedMotion,
   onLogSubject,
+  onNotify = () => {},
 }) => {
   const [expandedSubject, setExpandedSubject] = useState<string | null>(null);
   const todayStr = toLocalDateString();
@@ -82,6 +85,7 @@ export const SubjectIntelligence: React.FC<SubjectIntelligenceProps> = ({
   }, [breakdown, sessions, todayStr]);
 
   return (
+    <div className="space-y-6">
     <GlassSurface
       variant="panel"
       accent="blue"
@@ -251,5 +255,12 @@ export const SubjectIntelligence: React.FC<SubjectIntelligenceProps> = ({
         </div>
       )}
     </GlassSurface>
+
+    <TopicMasteryTracker
+      subjects={subjects}
+      reducedMotion={reducedMotion}
+      onNotify={onNotify}
+    />
+    </div>
   );
 };

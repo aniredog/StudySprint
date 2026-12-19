@@ -14,6 +14,7 @@ import { Activity, BarChart3, Plus, TrendingUp } from 'lucide-react';
 import { GlassSurface } from '../glass/GlassSurface';
 import { GlassButton } from '../glass/GlassButton';
 import { SubjectChart } from './SubjectChart';
+import { LearningReportsCard } from './LearningReportsCard';
 import {
   diffDaysBetween,
   formatMinutesToHoursAndMinutes,
@@ -300,6 +301,12 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
           )}
         </GlassSurface>
       </div>
+
+      <LearningReportsCard
+        sessions={sessions}
+        subjects={trackedSubjects}
+        reducedMotion={reducedMotion}
+      />
     </div>
   );
 };

@@ -1,8 +1,10 @@
 import React from 'react';
-import { Accessibility, Bell, Layout, Palette, Sparkles } from 'lucide-react';
+import { Accessibility, Bell, Download, HardDrive, Layout, Palette, Sparkles, Upload } from 'lucide-react';
 import { GlassSurface } from '../glass/GlassSurface';
+import { GlassButton } from '../glass/GlassButton';
 import { GlassSwitch } from '../glass/GlassSwitch';
 import { AvatarPicker } from '../onboarding/AvatarPicker';
+import { exportAllStudyData, importAllStudyData } from '../../services/storage';
 import type {
   DashboardPreset,
   NotificationPosition,
@@ -380,6 +382,78 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         </GlassSurface>
       </div>
+
+      {/* Data Portability & Backup */}
+      <GlassSurface
+        variant="panel"
+        accent="blue"
+        interactiveHighlight={!reducedMotion}
+        className="p-5 sm:p-6"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <HardDrive className="h-4 w-4 text-[#77A8FF]" />
+              <h2 className="font-display text-base font-semibold text-[#F4F5FC]">
+                Data Portability &amp; Local Backup
+              </h2>
+            </div>
+            <p className="mt-1 text-xs text-[#A6AEC0]">
+              Export your complete StudySprint data (sessions, tasks, topics, exams, resources, and preferences) as JSON or restore from a backup file.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <GlassButton
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                const backup = exportAllStudyData();
+                const blob = new Blob([JSON.stringify(backup, null, 2)], {
+                  type: 'application/json',
+                });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `studysprint-backup-${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                onNotify('Backup JSON exported.');
+              }}
+            >
+              <Download className="h-3.5 w-3.5 text-[#77A8FF]" />
+              <span>Export Backup</span>
+            </GlassButton>
+
+            <label className="glass-button-secondary inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium text-[#F4F5FC] hover:border-white/25">
+              <Upload className="h-3.5 w-3.5 text-[#9E92FA]" />
+              <span>Import Backup</span>
+              <input
+                type="file"
+                accept="application/json,.json"
+                className="sr-only"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    if (typeof reader.result !== 'string') return;
+                    const res = importAllStudyData(reader.result);
+                    if (res.ok) {
+                      onNotify('Backup restored! Reloading workspace…');
+                      window.setTimeout(() => window.location.reload(), 650);
+                    } else {
+                      onNotify(res.error ?? 'Invalid backup file.');
+                    }
+                  };
+                  reader.readAsText(file);
+                }}
+              />
+            </label>
+          </div>
+        </div>
+      </GlassSurface>
     </div>
   );
 };

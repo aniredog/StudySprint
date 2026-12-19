@@ -8,6 +8,7 @@ import { NeglectedSubjects } from './NeglectedSubjects';
 import {
   formatMinutesToHoursAndMinutes,
   generateStudyInsights,
+  getGoalForecast,
   getSubjectBreakdown,
   getWeeklyGoalProgress,
 } from '../../utils/studyStats';
@@ -152,6 +153,30 @@ export const GoalsInsightsView: React.FC<GoalsInsightsViewProps> = ({
               </li>
             ))}
           </ul>
+
+          {(() => {
+            const forecast = getGoalForecast(sessions, preferences.weeklyHoursGoal);
+            if (!forecast) return null;
+            return (
+              <div className="mt-4 rounded-2xl border border-[#77A8FF]/25 bg-[#77A8FF]/10 p-3.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#9FC4FF]">
+                    Goal Forecast (Estimate)
+                  </span>
+                  <span
+                    className={`rounded-md px-2 py-0.5 font-mono text-[10px] font-semibold ${
+                      forecast.onTrack
+                        ? 'bg-emerald-400/20 text-emerald-200'
+                        : 'bg-amber-400/20 text-amber-200'
+                    }`}
+                  >
+                    {forecast.label}
+                  </span>
+                </div>
+                <p className="mt-1.5 leading-relaxed text-[#F4F5FC]">{forecast.detail}</p>
+              </div>
+            );
+          })()}
         </GlassSurface>
       </div>
 

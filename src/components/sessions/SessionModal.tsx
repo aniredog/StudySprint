@@ -5,8 +5,18 @@ import { GlassSurface } from '../glass/GlassSurface';
 import { GlassButton } from '../glass/GlassButton';
 import { GlassSelect } from '../glass/GlassSelect';
 import { toLocalDateString } from '../../utils/studyStats';
-import type { ConfidenceRating, StudyAttachment, StudySession } from '../../types/study';
+import type { ConfidenceRating, SessionType, StudyAttachment, StudySession } from '../../types/study';
 import type { SessionInput } from '../../hooks/useStudySessions';
+
+const SESSION_TYPES: { id: SessionType; label: string }[] = [
+  { id: 'revision', label: 'Revision' },
+  { id: 'practice', label: 'Practice' },
+  { id: 'lecture', label: 'Lecture' },
+  { id: 'reading', label: 'Reading' },
+  { id: 'mock-test', label: 'Mock Test' },
+];
+
+const SESSION_TAGS = ['Important', 'Revision', 'Exam Prep', 'Weak Topic'];
 
 interface SessionModalProps {
   isOpen: boolean;
@@ -95,6 +105,17 @@ const SessionModalContent: React.FC<SessionModalProps> = ({
     () => editingSession?.confidence ?? 4
   );
   const [notes, setNotes] = useState(() => editingSession?.notes ?? '');
+  const [sessionType, setSessionType] = useState<SessionType>(
+    () => editingSession?.sessionType ?? 'revision'
+  );
+  const [plannedMinutes, setPlannedMinutes] = useState(() =>
+    editingSession?.plannedMinutes ? String(editingSession.plannedMinutes) : ''
+  );
+  const [difficulty, setDifficulty] = useState<ConfidenceRating>(
+    () => editingSession?.difficulty ?? 3
+  );
+  const [tags, setTags] = useState<string[]>(() => editingSession?.tags ?? []);
+  const [outcomes, setOutcomes] = useState(() => editingSession?.outcomes ?? '');
   const [attachments, setAttachments] = useState<StudyAttachment[]>(
     () => editingSession?.attachments ?? []
   );
@@ -150,13 +171,22 @@ const SessionModalContent: React.FC<SessionModalProps> = ({
       return;
     }
 
+    const parsedPlanned = plannedMinutes.trim() ? Number(plannedMinutes) : undefined;
     onSubmit(
       {
         date,
         subject: resolvedSubject,
         durationMinutes: Math.round(parsedDuration),
+        plannedMinutes:
+          parsedPlanned && Number.isFinite(parsedPlanned) && parsedPlanned > 0
+            ? Math.round(parsedPlanned)
+            : undefined,
+        sessionType,
+        difficulty,
         confidence,
+        tags: tags.length > 0 ? tags : undefined,
         notes: notes.trim() || undefined,
+        outcomes: outcomes.trim() || undefined,
         attachments: attachments.length > 0 ? attachments : undefined,
       },
       editingSession?.id
@@ -238,7 +268,7 @@ const SessionModalContent: React.FC<SessionModalProps> = ({
 
   return (
     <motion.div
-      className="w-full max-w-[480px]"
+      className="w-full max-w-[540px] max-h-[90vh] overflow-y-auto rounded-[28px]"
       initial={
         reducedMotion ? { opacity: 1 } : { opacity: 0, y: 16, scale: 0.98 }
       }
@@ -443,6 +473,91 @@ const SessionModalContent: React.FC<SessionModalProps> = ({
               placeholder="What did you focus on?"
               maxLength={120}
               className="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm text-[#F4F5FC] placeholder:text-[#A6AEC0]/60"
+            />
+          </div>
+
+          {/* Session Type, Planned Duration, Difficulty & Tags */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="space-y-1">
+              <label htmlFor="session-type" className="text-[11px] text-[#A6AEC0]">
+                Session type
+              </label>
+              <GlassSelect
+                id="session-type"
+                ariaLabel="Session type"
+                size="sm"
+                value={sessionType}
+                onChange={(v) => setSessionType(v as SessionType)}
+                options={SESSION_TYPES.map((t) => ({ value: t.id, label: t.label }))}
+              />
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="session-planned" className="text-[11px] text-[#A6AEC0]">
+                Planned (min)
+              </label>
+              <input
+                id="session-planned"
+                type="number"
+                min={1}
+                max={1440}
+                value={plannedMinutes}
+                onChange={(e) => setPlannedMinutes(e.target.value)}
+                placeholder="Optional"
+                className="glass-input w-full rounded-xl px-3 py-2 text-xs text-[#F4F5FC] placeholder:text-[#A6AEC0]/50"
+              />
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="session-difficulty" className="text-[11px] text-[#A6AEC0]">
+                Difficulty (1–5)
+              </label>
+              <GlassSelect
+                id="session-difficulty"
+                ariaLabel="Difficulty rating"
+                size="sm"
+                value={String(difficulty)}
+                onChange={(v) => setDifficulty(Number(v) as ConfidenceRating)}
+                options={[1, 2, 3, 4, 5].map((d) => ({ value: String(d), label: `${d} / 5` }))}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <span className="text-[11px] text-[#A6AEC0]">Tags</span>
+            <div className="flex flex-wrap gap-1.5">
+              {SESSION_TAGS.map((tag) => {
+                const active = tags.includes(tag);
+                return (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() =>
+                      setTags((prev) =>
+                        prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
+                      )
+                    }
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                      active ? 'glass-chip-active text-[#F4F5FC]' : 'glass-chip text-[#A6AEC0]'
+                    }`}
+                  >
+                    {tag}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="session-outcomes" className="text-xs font-medium text-[#F4F5FC]">
+              Learning outcomes <span className="text-[#A6AEC0]">(optional)</span>
+            </label>
+            <input
+              id="session-outcomes"
+              type="text"
+              value={outcomes}
+              onChange={(e) => setOutcomes(e.target.value)}
+              placeholder="Key takeaway or formula mastered…"
+              maxLength={140}
+              className="glass-input w-full rounded-xl px-3.5 py-2 text-xs text-[#F4F5FC] placeholder:text-[#A6AEC0]/60"
             />
           </div>
 

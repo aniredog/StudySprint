@@ -97,3 +97,84 @@ export function playReminderChime(enabled = true) {
   playNote(ctx, 587.33, 0, 0.25, 'sine', 0.07);
   playNote(ctx, 880.0, 0.12, 0.4, 'sine', 0.08);
 }
+
+let ambientStopper: (() => void) | null = null;
+
+export function stopAmbientSoundscape() {
+  if (ambientStopper) {
+    ambientStopper();
+    ambientStopper = null;
+  }
+}
+
+/**
+ * Synthesizes gentle offline ambient soundscapes (Space, Rain, Library, Forest)
+ * using Web Audio API filtered noise and soft harmonic drones.
+ */
+export function startAmbientSoundscape(
+  env: 'none' | 'space' | 'rain' | 'library' | 'forest'
+) {
+  stopAmbientSoundscape();
+  if (env === 'none') return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const master = ctx.createGain();
+  master.gain.setValueAtTime(0.001, ctx.currentTime);
+  master.gain.exponentialRampToValueAtTime(0.045, ctx.currentTime + 0.8);
+  master.connect(ctx.destination);
+
+  const cleanups: (() => void)[] = [];
+
+  if (env === 'space') {
+    const osc1 = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    osc1.type = 'sine';
+    osc2.type = 'sine';
+    osc1.frequency.setValueAtTime(110, ctx.currentTime);
+    osc2.frequency.setValueAtTime(164.81, ctx.currentTime);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.35, ctx.currentTime);
+    osc1.connect(g);
+    osc2.connect(g);
+    g.connect(master);
+    osc1.start();
+    osc2.start();
+    cleanups.push(() => {
+      osc1.stop();
+      osc2.stop();
+    });
+  } else {
+    const bufferSize = ctx.sampleRate * 2;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    noise.loop = true;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = env === 'rain' ? 'bandpass' : 'lowpass';
+    filter.frequency.setValueAtTime(
+      env === 'rain' ? 950 : env === 'library' ? 320 : 540,
+      ctx.currentTime
+    );
+    filter.Q.setValueAtTime(env === 'rain' ? 0.6 : 0.9, ctx.currentTime);
+
+    noise.connect(filter);
+    filter.connect(master);
+    noise.start();
+    cleanups.push(() => noise.stop());
+  }
+
+  ambientStopper = () => {
+    try {
+      master.disconnect();
+      cleanups.forEach((fn) => fn());
+    } catch {
+      // Ignore audio cleanup errors
+    }
+  };
+}

@@ -1,0 +1,16 @@
+{
+  "name": "StudySprint — Smart Study Planner",
+  "short_name": "StudySprint",
+  "description": "Browser-based smart study planner with Focus Timer, Topic Mastery, Exam Command Centre, and spatial glass UI.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#04050B",
+  "theme_color": "#8878F5",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
