@@ -8,9 +8,9 @@
   "theme_color": "#8878F5",
   "icons": [
     {
-      "src": "./favicon.svg",
+      "src": "./brand/dragon-emblem.jpg",
       "sizes": "any",
-      "type": "image/svg+xml"
+      "type": "image/jpeg"
     }
   ]
 }
