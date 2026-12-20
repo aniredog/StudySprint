@@ -26,6 +26,7 @@ This guide walks through **every screen, tool, button, and where each control si
 14. [Focus Shield & Companion Extension](#14-focus-shield--companion-extension)
 15. [YouTube Study](#15-youtube-study)
 16. [Settings, Themes, Backups & Preferences](#16-settings-themes-backups--preferences)
+17. [Team, Contributing & AI Disclosure](#17-team-contributing--ai-disclosure)
 
 ---
 
@@ -427,3 +428,27 @@ Opened from **Preferences** in the sidebar (or the sliders icon in the mobile he
 | **Skip intro animation on return** switch | Above the bottom footer | Skips the opening animation on future visits when a profile is already saved. |
 | **Reset all local data** | Bottom-left red button | Prompts for confirmation, then clears all saved local data and returns to the Welcome screen. |
 | **Cancel** / **Save Preferences** | Bottom-right | Closes without saving or applies all updates. |
+
+---
+
+## 17. Team, Contributing & AI Disclosure
+
+### Project Team
+
+| Role | Contributor | Responsibilities |
+| :--- | :--- | :--- |
+| **Creator & Maintainer** | [@aniredog](https://github.com/aniredog) | Product vision, architecture, feature design, review, and maintenance |
+| **AI Development Assistant** | Antigravity (Google Gemini) | Refactoring, documentation, and debugging assistance under maintainer direction |
+
+### AI-Assisted Development Disclosure
+
+StudySprint was developed with the assistance of **Antigravity** (powered by **Google Gemini**). All architecture decisions, feature specifications, UI/UX direction, and final code reviews were directed and approved by the human maintainer.
+
+### Contributing
+
+Contributions, bug reports, and feature suggestions are welcome:
+
+1. Fork the repository (`https://github.com/aniredog/StudySprint`).
+2. Create a feature branch (`git checkout -b feature/your-feature`).
+3. Run checks before committing (`npm run lint`, `npm test`, and `npm run build`).
+4. Open a Pull Request describing your changes.
